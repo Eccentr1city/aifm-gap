@@ -22,6 +22,9 @@ data = {
     'sens': {pid: [[r['group'], r['label']] + [r1(r['delay'][k]) for k in ('AC', 'SAR', 'TED-AI', 'ASI')] for r in w['rows']] for pid, w in D['sensitivity'].items()},
 }
 html = (HERE / 'writeup_template.html').read_text().replace('/*__DATA__*/null', json.dumps(data, separators=(',', ':')))
+explorer = HERE / 'results' / 'explorer.json'
+if explorer.exists():
+    html = html.replace('/*__EXPLORER__*/null', explorer.read_text())
 (HERE / 'writeup.html').write_text(html)
 # A standalone copy for GitHub Pages (the artifact version is a fragment without a document skeleton).
 docs = HERE.parent / 'docs'

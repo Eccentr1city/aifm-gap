@@ -29,6 +29,7 @@ Start here:
 | `gap_explorer/mc_diagnostics.py` | Tests the rule of thumb and the reduced model on every Monte Carlo draw. |
 | `gap_explorer/sensitivity.py` | Variants of the rule and adjacent proposals (compute cuts, capability ceiling). |
 | `gap_explorer/report_data.py`, `build_writeup.py` | Gather the numbers and build the write-up. |
+| `gap_explorer/explorer_data.py` | Precomputes the grid of runs behind the interactive "Try it" panel in the write-up (`results/explorer.json`). |
 | `gap_explorer/results/` | Saved outputs of the scripts above. Every number in the write-up comes from `report_data.json`. |
 | `app/`, `components/`, `api/`, `scripts/`, `config/`, `inputs/` | Upstream website, API, pipelines, sampling configs and input data. Unchanged. |
 

@@ -58,6 +58,12 @@ tr.group td { font-weight: 600; font-size: 12.5px; color: var(--fg-2); letter-sp
 a { color: var(--accent); }
 details { max-width: 68ch; }
 details > summary { cursor: pointer; }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-end; margin-bottom: 12px; }
+.controls .grow { flex: 1 1 240px; min-width: 0; }
+.ctl-label { display: block; font-size: 13px; color: var(--fg-2); margin-bottom: 6px; }
+.ctl-label b { color: var(--fg); font-variant-numeric: tabular-nums; }
+.controls .seg { margin-bottom: 0; }
+input[type=range] { width: 100%; accent-color: var(--accent-2); margin: 0; }
 code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
 .note { font-size: 14px; color: var(--fg-2); }
 </style>
@@ -95,9 +101,25 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: v
     <figcaption>On Daniel's median assumptions, a 14-day gap gives 45 days of delay, a 90-day gap gives 228, and a 270-day gap gives 517. A nine-month gap costs about a year and a half, not the 2.4 years you would get by scaling up the 14-day figure. The "fast example" is a trajectory from the authors' November update in which takeoff takes about seven months.</figcaption>
   </figure>
 
+  <h2>Try it</h2>
+  <p>Pick a set of assumptions and a gap length. The rule starts on December 1, 2026 in every case. These are precomputed runs of the modified model; the repository has a fuller explorer that runs the model live.</p>
+  <figure id="tryIt">
+    <div class="controls">
+      <div><div class="ctl-label">Assumptions</div><div class="seg" id="tryWorld" role="group" aria-label="Set of assumptions"></div></div>
+      <div class="grow"><label class="ctl-label" for="tryGap">Gap before a new model may do AI R&amp;D: <b id="tryGapVal"></b></label>
+        <input id="tryGap" type="range" min="0" max="7" step="1" value="1"></div>
+    </div>
+    <div class="tablewrap"><table id="tryTable"></table></div>
+    <div class="pair" style="margin-top:14px">
+      <div><p class="fig-title">Uplift of the newest model</p><p class="fig-sub">How many times faster AI research goes with its help. Logarithmic scale.</p><div class="legend" id="tryLegend"></div><div class="plot" id="tryUplift"></div></div>
+      <div><p class="fig-title">Research help lost to the gap</p><p class="fig-sub">How much less the model doing the research helps than the newest model would, in percent.</p><div class="legend">&nbsp;</div><div class="plot" id="tryLoss"></div></div>
+    </div>
+    <figcaption>The right-hand chart is the first idea in the next section: the loss is small while models improve slowly and grows as they improve faster.</figcaption>
+  </figure>
+
   <h2>Why the delay is this size</h2>
   <p>Under the rule, research is always being done by a model that is one gap out of date. How much that costs depends on how quickly models are getting better at research. If uplift doubles every 160 days, a 14-day-old model is almost as good as the newest one. If uplift doubles every 23 days, a 14-day-old model is noticeably worse.</p>
-  <p>On Daniel's median assumptions those are the doubling times around AC and around ASI. A 14-day gap costs about 6% of research speed at AC, 18% at SAR and 35% at ASI. This is why the rule does little before takeoff and more during it.</p>
+  <p>On Daniel's median assumptions those are the doubling times around AC and around ASI. With a 14-day gap, the model doing the research gives about 5% less help than the newest model would at AC, 16% less at SAR and 30% less at ASI (the right-hand chart above). This is why the rule does little before takeoff and more during it.</p>
   <p>If nothing else were going on, these losses would add up to about 2.3 gaps of delay for every tenfold increase in uplift. The model's answer is less than half of that, for four reasons:</p>
   <ul>
     <li><strong>The loss has a limit.</strong> When progress is very fast, the gap slows things down enough that the out-of-date model is not as far behind as the no-rule trajectory would suggest.</li>
@@ -171,6 +193,7 @@ dp/dt  = 10^(EC − p) / ln 10</div>
 
 <script>
 const DATA = /*__DATA__*/null;
+const EXPLORER = /*__EXPLORER__*/null;
 const NS = 'http://www.w3.org/2000/svg';
 const S = (tag, attrs = {}, text) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text !== undefined) n.textContent = text; return n; };
 const H = (tag, attrs = {}, text) => { const n = document.createElement(tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text !== undefined) n.textContent = text; return n; };
@@ -285,6 +308,57 @@ scatter('scatterRule', 1, 'var(--accent)'); scatter('scatterRed', 2, 'var(--acce
     seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === cur)));
   };
   for (const id of ids) { const b = H('button', { type: 'button', 'data-id': id, id: 'world-' + id }, names[id] || id); b.addEventListener('click', () => { cur = id; render(); }); seg.append(b); }
+  render();
+})();
+
+/* ----- interactive panel: precomputed runs ----- */
+function lineChart(host, cfg) {
+  host.textContent = '';
+  const W = 360, Hh = 250, m = { l: 46, r: 10, t: 8, b: 24 }, svg = S('svg', { viewBox: `0 0 ${W} ${Hh}`, role: 'img', 'aria-label': cfg.label });
+  const [x0, x1] = cfg.x, ty = cfg.log ? Math.log10 : (v) => v;
+  let lo = cfg.yMin, hi = cfg.yMax;
+  if (hi == null) { hi = -Infinity; for (const s of cfg.series) for (const v of s.y) if (v > hi) hi = v; }
+  let a = ty(lo), b = ty(hi); if (cfg.log) b = Math.max(a + 1, Math.ceil(b)); else b = Math.max(b * 1.08, a + 1);
+  const sx = (x) => m.l + (x - x0) / (x1 - x0) * (W - m.l - m.r), sy = (v) => Hh - m.b - (ty(Math.max(v, lo)) - a) / (b - a) * (Hh - m.t - m.b);
+  const ticks = []; if (cfg.log) { const step = Math.max(1, Math.ceil((b - a) / 5)); for (let e = a; e <= b; e += step) ticks.push(Math.pow(10, e)); }
+  else { const raw = (b - a) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 5, 10].map(k => k * mag).find(k => k >= raw); for (let v = a; v <= b + 1e-9; v += step) ticks.push(v); }
+  for (const v of ticks) { svg.append(S('line', { x1: m.l, x2: W - m.r, y1: sy(v), y2: sy(v), stroke: 'var(--rule)' })); svg.append(S('text', { x: m.l - 6, y: sy(v) + 4, 'text-anchor': 'end' }, cfg.yFmt(v))); }
+  for (let y = Math.ceil(x0); y <= x1; y++) svg.append(S('text', { x: sx(y), y: Hh - 6, 'text-anchor': 'middle' }, y));
+  svg.append(S('line', { x1: m.l, x2: W - m.r, y1: Hh - m.b, y2: Hh - m.b, stroke: 'var(--axis)' }));
+  for (const s of cfg.series) svg.append(S('path', { d: s.y.map((v, i) => (i ? 'L' : 'M') + sx(cfg.t[i]).toFixed(1) + ' ' + sy(v).toFixed(1)).join(''), fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  const hair = S('line', { y1: m.t, y2: Hh - m.b, stroke: 'var(--muted)', visibility: 'hidden' }); svg.append(hair);
+  const dots = cfg.series.map(s => { const c = S('circle', { r: 4, fill: s.color, stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' }); svg.append(c); return c; });
+  const hit = S('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: Hh - m.t - m.b, fill: 'transparent' }); svg.append(hit); host.append(svg);
+  const tip = tipFor(host);
+  hit.addEventListener('pointermove', (ev) => { const r = svg.getBoundingClientRect(); const x = x0 + ((ev.clientX - r.left) / r.width * W - m.l) / (W - m.l - m.r) * (x1 - x0);
+    let k = 0; cfg.t.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(cfg.t[k] - x)) k = i; });
+    hair.setAttribute('x1', sx(cfg.t[k])); hair.setAttribute('x2', sx(cfg.t[k])); hair.setAttribute('visibility', 'visible');
+    cfg.series.forEach((s, i) => { dots[i].setAttribute('cx', sx(cfg.t[k])); dots[i].setAttribute('cy', sy(s.y[k])); dots[i].setAttribute('visibility', 'visible'); });
+    tip.show(ev, (el) => { el.append(H('div', {}, fmtDate(cfg.t[k]))); for (const s of cfg.series) { const d = H('div'); d.append(H('b', {}, cfg.tipFmt(s.y[k])), document.createTextNode('  ' + s.name)); el.append(d); } }); });
+  hit.addEventListener('pointerleave', () => { hair.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); tip.hide(); });
+}
+(function () {
+  if (!EXPLORER) { $('tryIt').hidden = true; return; }
+  const ids = Object.keys(EXPLORER.worlds), gaps = EXPLORER.gaps; let cur = ids[0];
+  const fmtDay = (t) => { const y = Math.floor(t), d = new Date(Date.UTC(y, 0, 1) + (t - y) * 365.25 * 864e5); return MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear(); };
+  const fmtX = (v) => v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'Mx' : v >= 1000 ? Math.round(v / 1000) + 'Kx' : (v >= 10 ? Math.round(v) : v.toFixed(1)) + 'x';
+  const key = (name, color) => { const s = H('span'); const k = S('svg', { width: 22, height: 8 }); k.append(S('line', { x1: 1, x2: 21, y1: 4, y2: 4, stroke: color, 'stroke-width': 2, 'stroke-linecap': 'round' })); s.append(k, document.createTextNode(name)); return s; };
+  const render = () => {
+    const w = EXPLORER.worlds[cur], g = gaps[Number($('tryGap').value)], base = w.runs['0'], run = w.runs[String(g)];
+    $('tryGapVal').textContent = g + ' days';
+    document.querySelectorAll('#tryWorld button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === cur)));
+    const tb = $('tryTable'); tb.textContent = ''; const h = H('tr');
+    for (const [t, c] of [['Milestone', ''], ['No rule', 'num'], [g + '-day gap', 'num'], ['Delay', 'num']]) h.append(H('th', { class: c }, t)); tb.append(h);
+    for (const ms of ['AC', 'SAR', 'TED-AI', 'ASI']) { const tr = H('tr'); tr.append(H('td', {}, ms), H('td', { class: 'num' }, fmtDay(base.dates[ms])), H('td', { class: 'num' }, fmtDay(run.dates[ms])), H('td', { class: 'num' }, fmtDelay((run.dates[ms] - base.dates[ms]) * 365.25))); tb.append(tr); }
+    const x = [w.t[0], w.t[w.t.length - 1]];
+    const lg = $('tryLegend'); lg.textContent = ''; lg.append(key('No rule', 'var(--accent)'), key(g + '-day gap', 'var(--accent-2)'));
+    lineChart($('tryUplift'), { label: 'Uplift over time', t: w.t, x, log: true, yMin: 1, yFmt: fmtX, tipFmt: fmtX,
+      series: [{ name: 'No rule', color: 'var(--accent)', y: base.uplift }, { name: g + '-day gap', color: 'var(--accent-2)', y: run.uplift }] });
+    lineChart($('tryLoss'), { label: 'Research help lost to the gap', t: w.t, x, yMin: 0, yMax: 100 / 1.08, yFmt: (v) => Math.round(v) + '%', tipFmt: (v) => v.toFixed(0) + '%',
+      series: [{ name: g + '-day gap', color: 'var(--accent-2)', y: run.loss }] });
+  };
+  for (const id of ids) { const b = H('button', { type: 'button', 'data-id': id, id: 'try-' + id }, EXPLORER.worlds[id].name); b.addEventListener('click', () => { cur = id; render(); }); $('tryWorld').append(b); }
+  $('tryGap').addEventListener('input', render);
   render();
 })();
 </script>
