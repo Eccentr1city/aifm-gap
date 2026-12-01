@@ -61,7 +61,7 @@ Why these choices:
 
 - **Only the use of a model for R&D is delayed.** Training keeps going and
   keeps absorbing every software improvement found so far, so the first
-  equation is untouched. This matches the proposals this is modelled on, which
+  equation is untouched. This matches the proposals this is modeled on, which
   block internal use of a checkpoint but not continued training.
 - **A delay in time, not in capability.** The policy is stated in days, so the
   delay is in days. How much capability that costs is an output: it is small

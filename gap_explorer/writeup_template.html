@@ -56,104 +56,117 @@ tr.group td { font-weight: 600; font-size: 12.5px; color: var(--fg-2); letter-sp
 .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 a { color: var(--accent); }
+details { max-width: 68ch; }
+details > summary { cursor: pointer; }
 code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
 .note { font-size: 14px; color: var(--fg-2); }
 </style>
 
 <main>
   <h1>A mandatory gap before new models do AI R&amp;D: what the AI Futures Model says</h1>
-  <p class="meta">30 November 2026 · AI Futures Model, August 2026 version, with one added policy lever · all delays are relative to the same model run with no rule</p>
+  <p class="meta">November 30, 2026 · AI Futures Model, August 2026 version, with one added policy lever · all delays are relative to the same model run with no rule</p>
 
-  <p>Several recent proposals for pacing AI development centre on a waiting period: once a new frontier model has been trained, it may not be used to help build its successors for some fixed time. <a href="https://darioamodei.com/post/we-must-pace-the-frontier-part-2">Dario Amodei's November 2026 essay</a> proposes 60 to 90 days in legislation and commits Anthropic to 14 days as a first step. <a href="https://www.lesswrong.com/posts/HE3Styo9vpk7m8zi4/evhub-s-shortform?commentId=7wDTwjeRuPfvukqWK">Evan Hubinger</a> argues for blocking internal deployment as the main pacing policy, with a short mandatory wait as its minimal form. <a href="https://www.lesswrong.com/posts/XNLhpWgzhF8GYZ4Er/delaying-internal-deployments-until-after-x-days-of-safety">Anna Wang</a> works through the design questions, and the AI Futures Project has <a href="https://blog.aifutures.org/p/how-to-pace-the-us-frontier">floated a nine-month version</a>. The intuition is that a wait weakens the recursive self-improvement loop, because each model's help with research arrives later. How much it weakens it has mostly been left qualitative. This note puts the rule into the <a href="https://www.aifuturesmodel.com/">AI Futures Model</a>, the quantitative model of that loop built by the authors of AI 2027, and asks what happens to its forecasts: how much delay a given gap buys, where in the trajectory it falls, why, and how much the answer depends on the details of the rule.</p>
+  <p>Several recent proposals for pacing AI development center on a waiting period: once a new frontier model has been trained, it may not be used to help build its successors for some fixed time. <a href="https://darioamodei.com/post/we-must-pace-the-frontier-part-2">Dario Amodei's November 2026 essay</a> proposes 60 to 90 days in legislation and commits Anthropic to 14 days as a first step. <a href="https://www.lesswrong.com/posts/HE3Styo9vpk7m8zi4/evhub-s-shortform?commentId=7wDTwjeRuPfvukqWK">Evan Hubinger</a> argues for blocking internal deployment as the main pacing policy, with a short mandatory wait as its minimal form. <a href="https://www.lesswrong.com/posts/XNLhpWgzhF8GYZ4Er/delaying-internal-deployments-until-after-x-days-of-safety">Anna Wang</a> works through the design questions, and the AI Futures Project has <a href="https://blog.aifutures.org/p/how-to-pace-the-us-frontier">floated a nine-month version</a>. The intuition is that a wait weakens the recursive self-improvement loop, because each model's help with research arrives later. How much it weakens it has mostly been left qualitative. This note puts the rule into the <a href="https://www.aifuturesmodel.com/">AI Futures Model</a>, the quantitative model of that loop built by the authors of AI 2027, and asks what happens to its forecasts: how much delay a given gap buys, where in the trajectory it falls, why, and how much the answer depends on the details of the rule.</p>
+
+  <p class="note"><strong>Terms.</strong> The <em>gap</em> is the waiting period. <em>Uplift</em> is how many times faster AI software research goes with a given AI system helping than with none; it is about 1.4x now on the model's default settings. The model tracks four milestones: an Automated Coder (AC) that can do all of an AI company's coding, a Superhuman AI Researcher (SAR), Top-Expert-Dominating AI (TED-AI), and superintelligence (ASI). <em>Takeoff</em> is the stretch from AC to ASI, when AI systems do most of the work of improving AI systems.</p>
 
   <div class="summary">
     <ol>
-      <li><strong>The delay is real but modest for short gaps.</strong> A 14-day gap delays superintelligence (ASI) by about a month; a 90-day gap by about five months. These are medians over the authors' parameter distributions, and they barely change when the distributions are conditioned on METR's estimate that AI is already speeding progress up about 1.7x.</li>
-      <li><strong>It slows takeoff, not its onset.</strong> The date of the first Automated Coder moves by days. Delay builds up afterwards, at roughly one gap for every 10x that AI R&amp;D uplift grows.</li>
-      <li><strong>It caps the loop but never stops it.</strong> With a gap in force, uplift can grow by at most a few e-foldings per gap length, however fast it would otherwise go.</li>
-      <li><strong>A standing delay erodes.</strong> Compute and staff keep arriving on the calendar, which halves an existing delay every 8 to 17 months. So what matters is the gap in force during the fast part of takeoff. Starting the rule late, or starting small and ratcheting up, loses little.</li>
-      <li><strong>Relative to neighbours:</strong> cutting R&amp;D compute delays the onset and fades in a fast takeoff, the opposite profile. A ceiling on which models may do R&amp;D at all is several times stronger than even a nine-month gap.</li>
+      <li><strong>A short gap buys a modest delay.</strong> A 14-day gap makes superintelligence arrive about a month later. A 90-day gap makes it arrive about five months later. These are typical values across the range of assumptions the model's authors consider plausible. They change little when restricted to assumptions that match METR's recent estimate that AI is already speeding up AI progress by about 1.7x.</li>
+      <li><strong>The delay comes during takeoff, not before it.</strong> The first Automated Coder arrives only a few days later. Most of the delay builds up afterward, when AI systems are improving quickly.</li>
+      <li><strong>The gap slows the feedback loop but does not stop it.</strong> It sets a ceiling on how fast the loop can run, and the ceiling is fairly high.</li>
+      <li><strong>Delays fade.</strong> New chips and new staff keep arriving on schedule whatever the rule says, so a company that has fallen behind partly catches up. An existing delay shrinks by half every 8 to 17 months. What matters is therefore the gap in force during the fast part of takeoff. Starting the rule late, or starting with a short gap and lengthening it, gives up little.</li>
+      <li><strong>Compared with related proposals:</strong> cutting the compute available for R&amp;D delays the start of takeoff but matters less once takeoff is fast. The gap is the reverse. A hard limit on which models may be used for R&amp;D at all is several times stronger than even a nine-month gap.</li>
     </ol>
   </div>
 
-  <h2>The rule that was modelled</h2>
-  <p>After a start date, a model that finishes training at time <em>t</em> may not contribute to AI R&amp;D until <em>t</em> plus the gap. Training is never paused and keeps absorbing every software improvement found so far. This follows the waiting-period proposals of Amodei, Hubinger and Wang, with Anthropic's 14 days and the proposed 60 to 90 days as the cases of interest.</p>
-  <p>In the AI Futures Model, AI capability enters research in three places: how much coding is automated, how efficiently, and how good the AI's research taste is. The modification makes all three read the capability of the newest model that has cleared the gap, instead of the newest model trained. The rule starts on 1 December 2026 unless stated. Milestone dates keep the model's own meaning: the date a model of that capability has been trained.</p>
-  <p class="note">Milestones: AC is an Automated Coder, SAR a Superhuman AI Researcher, TED-AI is Top-Expert-Dominating AI, ASI is superintelligence. "Uplift" is the model's AI software R&amp;D uplift: how many times faster software research goes with a given AI than with none.</p>
+  <h2>The rule that was modeled</h2>
+  <p>After a start date, a model that finishes training at some time may not contribute to AI R&amp;D until that time plus the gap. Training is never paused, and the next model still benefits from every improvement found so far. Only the use of new models for research is delayed.</p>
+  <p>In the AI Futures Model, AI helps research in three ways: by automating coding, by doing that coding efficiently, and by choosing good experiments, which the model calls research taste. The change made here is that all three now depend on the newest model that has finished waiting, instead of the newest model that exists. The rule starts on December 1, 2026 unless stated. A milestone date still means the date a model of that capability has been trained. Under the rule, that model starts doing research one gap later.</p>
 
   <h2>How much delay</h2>
   <div class="tablewrap"><table id="mcTable"></table></div>
-  <p class="note">Paired Monte Carlo: each sampled parameter set is run with and without the gap, so the delay is measured draw by draw. "Conditioned" keeps only draws where progress on 1 Nov 2026 is running about 1.7x its 2024 to mid-2025 pace and about 1.2x on 1 May 2026, which is how the authors' Q3.5 update conditions the model. That conditioning reproduces their published SAR medians.</p>
+  <p class="note">How to read this. Daniel Kokotajlo and Eli Lifland, two of the model's authors, have each published a range of assumptions for the model. The model was run many times, each with a different set of assumptions drawn from one of those ranges, once with the gap and once without. The difference between the two runs is the delay. The "consistent with ~1.7x" rows keep only the runs in which AI progress in late 2026 is going about 1.7 times faster than its 2024 to mid-2025 pace, which is how the authors' own November update narrows the model. "Daniel's median" below means the single run that uses his central value for every assumption; it is the default on the model's website.</p>
   <figure>
-    <p class="fig-title">Delay to ASI grows less than proportionally with the gap</p>
-    <p class="fig-sub">Days of delay to ASI against days of gap, three single parameter sets</p>
+    <p class="fig-title">Doubling the gap less than doubles the delay</p>
+    <p class="fig-sub">Days of delay to ASI against days of gap, for three single sets of assumptions</p>
     <div class="legend" id="sweepLegend"></div>
     <div class="plot" id="sweepChart"></div>
-    <figcaption>On Daniel's median parameters: 14 days gives 45 days of delay, 90 days gives 228, 270 days gives 517. The "trained at least nine months ago" version costs about a year and a half, not the 2.4 years that scaling up the 14-day figure would suggest.</figcaption>
+    <figcaption>On Daniel's median assumptions, a 14-day gap gives 45 days of delay, a 90-day gap gives 228, and a 270-day gap gives 517. A nine-month gap costs about a year and a half, not the 2.4 years you would get by scaling up the 14-day figure. The "fast example" is a trajectory from the authors' November update in which takeoff takes about seven months.</figcaption>
   </figure>
 
-  <h2>Why the delay is what it is</h2>
-  <p>Research is always done by a model one gap old. If uplift is currently growing by a factor of <em>e</em> every <em>T</em> days, a gap of <em>g</em> days makes research run at <em>e</em><sup>−g/T</sup> of full speed. On Daniel's median parameters <em>T</em> is about 235 days at AC, 72 at SAR and 33 at ASI, so a 14-day gap costs 6%, 18% and 35% of research speed at those points.</p>
-  <p>If that were the whole story, the losses would add up to exactly one gap per e-folding of uplift, which is 2.3 gaps per 10x. That is the right answer for a pure software feedback loop with nothing else going on. Four things in the model pull the answer down to under half of it:</p>
+  <h2>Why the delay is this size</h2>
+  <p>Under the rule, research is always being done by a model that is one gap out of date. How much that costs depends on how quickly models are getting better at research. If uplift doubles every 160 days, a 14-day-old model is almost as good as the newest one. If uplift doubles every 23 days, a 14-day-old model is noticeably worse.</p>
+  <p>On Daniel's median assumptions those are the doubling times around AC and around ASI. A 14-day gap costs about 6% of research speed at AC, 18% at SAR and 35% at ASI. This is why the rule does little before takeoff and more during it.</p>
+  <p>If nothing else were going on, these losses would add up to about 2.3 gaps of delay for every tenfold increase in uplift. The model's answer is less than half of that, for four reasons:</p>
+  <ul>
+    <li><strong>The loss has a limit.</strong> When progress is very fast, the gap slows things down enough that the out-of-date model is not as far behind as the no-rule trajectory would suggest.</li>
+    <li><strong>Experiment compute and staff keep growing.</strong> Research also needs computing power for experiments, and people. Both keep growing on the calendar. A delayed company has more of them by the time it reaches a given point, so it partly catches up.</li>
+    <li><strong>Training compute keeps arriving.</strong> Models also improve because they are trained on more chips, which the rule does not touch.</li>
+    <li><strong>Capability builds up gradually.</strong> In the model, a research result improves the frontier model only as training absorbs it. A slowdown in research therefore takes a while to show up in what models can do.</li>
+  </ul>
   <figure>
-    <p class="fig-title">From the naive estimate to the model's answer</p>
-    <p class="fig-sub">Delay to ASI in days, 14-day gap, Daniel's median parameters. Each bar adds one ingredient to the one above.</p>
+    <p class="fig-title">From the simple estimate to the model's answer</p>
+    <p class="fig-sub">Delay to ASI in days, 14-day gap, Daniel's median assumptions. Each bar adds one effect to the one above it.</p>
     <div class="plot" id="decompChart"></div>
-    <figcaption>The last ingredient reflects the August 2026 change to the model: capability is cumulative effective compute, standing in for training runs, so a research shortfall reaches the frontier model only gradually.</figcaption>
   </figure>
-  <p>Those ingredients can be written as a three-line model driven only by quantities from the no-rule run. Let θ(t) be the no-rule date whose research stock the delayed world has reached at time t:</p>
-  <div class="eq">dθ/dt = exp( a·(t − θ)  +  L(p(t − gap))  −  L(p₀(θ)) )
+  <p>These four effects can be written down as three equations that use only quantities from the no-rule run. That compact version predicts the full model's delay to within 30% on <span id="redShare"></span> of about 1,500 sampled sets of assumptions, depending on the milestone and the gap. As far as the model goes, the four effects are essentially the whole explanation.</p>
+  <details>
+    <summary class="note">The three equations</summary>
+    <p class="note" style="margin-top:10px">Let θ(t) be the date in the no-rule run at which research had accumulated as much as the delayed world has at time t.</p>
+    <div class="eq">dθ/dt = exp( a·(t − θ)  +  L(p(t − gap))  −  L(p₀(θ)) )
 EC(t)  = EC₀(θ) + TC(t) − TC(θ)
 dp/dt  = 10^(EC − p) / ln 10</div>
-  <p class="note">L is log uplift as a function of capability p; a is the growth rate of research effort from experiment compute and staff; TC is log training compute; EC is the log rate at which effective compute is added; subscript 0 is the no-rule run. Line 1: research runs at the no-rule speed, times the uplift lost to the gap, times a head start because exogenous inputs kept growing. Line 2: training compute is today's, software is as of θ. Line 3: capability is cumulative.</p>
-  <p>This reduced model predicts the full model's delay to within 30% on <span id="redShare"></span> of about 1,500 sampled parameter sets, depending on the milestone and gap (14 to 90 days). As far as the model goes, these four ingredients are essentially the whole explanation.</p>
+    <p class="note">L is the logarithm of uplift as a function of capability p. a is the growth rate of research effort from experiment compute and staff. TC is log training compute. EC is the log rate at which effective compute is being added. A subscript 0 marks the no-rule run. Line 1 says research runs at the no-rule speed, times the uplift lost to the gap, times a head start because other inputs kept growing. Line 2 says training compute is today's while software is as of θ. Line 3 says capability accumulates.</p>
+  </details>
 
   <h2>A rule of thumb, and where it fails</h2>
-  <p><strong>Delay ≈ gap × number of 10x's by which uplift grows between the rule starting and the milestone.</strong> Uplift is about 1.4x today on Daniel's median, about 17x at SAR and about 1,700x at ASI, so ASI is roughly three 10x's away: three gaps. Multiply by 0.9 for a 60-day gap, 0.8 for 90 days and 0.6 for 270, because of the saturation described above.</p>
+  <p><strong>Expect about one gap of delay for each tenfold increase in uplift between the rule starting and the milestone.</strong> Uplift is about 1.4x now on Daniel's median assumptions, about 17x at SAR and about 1,700x at ASI. ASI is roughly three tenfold increases away, so expect a delay of about three gaps. For longer gaps, multiply by 0.9 at 60 days, 0.8 at 90 days and 0.6 at 270 days, because of the limit described above.</p>
   <div class="pair">
-    <figure><p class="fig-title">Rule of thumb</p><p class="fig-sub">Model delay (vertical) against predicted delay, days, log scales</p><div class="plot" id="scatterRule"></div></figure>
-    <figure><p class="fig-title">Reduced model</p><p class="fig-sub">Same draws, same axes</p><div class="plot" id="scatterRed"></div></figure>
+    <figure><p class="fig-title">Rule of thumb</p><p class="fig-sub">The model's delay (vertical) against the predicted delay, in days</p><div class="plot" id="scatterRule"></div></figure>
+    <figure><p class="fig-title">Three equations</p><p class="fig-sub">Same runs, same axes</p><div class="plot" id="scatterRed"></div></figure>
   </div>
-  <p class="note">14-day gap, delay to ASI, one point per sampled parameter set from Daniel's and Eli's distributions. The line marks perfect prediction.</p>
-  <p>The rule is right for the typical case and loose overall: within a factor of two on <span id="ruleShare"></span> of draws for ASI. It overshoots when the milestone is far off, because the erosion from compute and staff growth has longer to work. Measured across draws, the delay per 10x of uplift is 0.85 to 1.0 gaps when ASI comes within about four years of the rule starting, about 0.7 at six years, and about 0.3 beyond eight.</p>
+  <p class="note">14-day gap, delay to ASI. Each point is one sampled set of assumptions from Daniel's or Eli's range. Points on the line are predicted exactly. Both axes are logarithmic.</p>
+  <p>The rule of thumb is about right in typical cases and rough overall: it is within a factor of two on <span id="ruleShare"></span> of runs for ASI. It overestimates when the milestone is many years away, because the delay has more time to fade. Across runs, the delay per tenfold increase in uplift is 0.85 to 1.0 gaps when ASI comes within about four years of the rule starting, about 0.7 at six years, and about 0.3 beyond eight.</p>
 
-  <h2>Three predictions of this account, checked in the full model</h2>
+  <h2>Three checks on this explanation</h2>
+  <p>If the account above is right, three other things should be true of the full model. All three are.</p>
   <ul>
-    <li><strong>A speed limit.</strong> In a pure loop the delayed system can only grow uplift at W(x) e-foldings per gap length, where x is what it would do without the gap and W is the Lambert function, which grows like a logarithm. In the fast Q3.5 example, uplift peaks at 15 e-foldings per 90 days with no rule and 2.6 with a 90-day gap; with a 270-day gap, 46 becomes 4.0. This is the sense in which the gap is a control rod: it bounds the loop's pace per gap, loosely.</li>
-    <li><strong>Freezing inputs raises the delay.</strong> If compute and staff are frozen at AC (the model's software-only mode), the erosion term vanishes. The 14-day delay to ASI rises from 45 to 60 days on Daniel's median, as predicted.</li>
-    <li><strong>Any lag in the loop behaves the same way.</strong> If models are only released for internal use every N months, the average model in use is N/2 months old. Releases every month delay ASI by 47 days with no gap at all, close to the 45 days of a 14-day gap; every six months gives 213 days against 228 for a 90-day gap. The model's baseline assumes continuous checkpoints deployed instantly, which is the fastest case.</li>
+    <li><strong>The gap limits the loop's top speed.</strong> A model that is a full gap out of date can only be so much worse than the newest one before progress slows to match. In the fastest example here, uplift at its peak would multiply about five-million-fold in 90 days with no rule. With a 90-day gap it multiplies about 14-fold in 90 days. The gap bounds how fast things can go, but loosely.</li>
+    <li><strong>Without the catch-up effect, the delay is larger.</strong> The model has a setting that freezes compute and staff once AC is reached. With that setting the 14-day delay to ASI rises from 45 days to 60.</li>
+    <li><strong>Any staleness in the model doing research acts like a gap.</strong> Suppose new models reach internal use only once every N months. Then the model in use is on average N/2 months old. Releasing monthly, with no waiting period at all, delays ASI by 47 days, close to the 45 days from a 14-day gap. Releasing every six months delays it by 213 days, against 228 for a 90-day gap. The model's baseline assumes new checkpoints are available continuously and used at once, which is the fastest possible case.</li>
   </ul>
 
   <h2>How much the exact definition matters</h2>
-  <div class="seg" id="worldSeg" role="group" aria-label="Parameter set"></div>
+  <div class="seg" id="worldSeg" role="group" aria-label="Set of assumptions"></div>
   <div class="tablewrap"><table id="sensTable"></table></div>
   <ul>
-    <li><strong>Start date and ramping barely matter</strong> for the late milestones, provided the rule is in force before the fast part. Starting only once SAR exists keeps about two thirds of the ASI delay. A gap that ramps from 14 to 90 days over 2027 does as well as 90 days from the start, unless takeoff is already under way, as in the Q3.5 example.</li>
-    <li><strong>Research taste is the part that matters.</strong> Holding back only coding keeps about a third of the ASI delay; holding back only research taste keeps about 70%. An exemption for "just engineering" use is cheap. An exemption for experiment selection and research direction is not.</li>
-    <li><strong>Leakage costs roughly in proportion.</strong> If 20% of research uses the newest model anyway, about 20 to 40% of the delay is lost. There is no cliff at these gap lengths.</li>
-    <li><strong>Coarse release cadence shrinks the added effect.</strong> If models already reach internal use only every three to six months, a 14-day gap adds 30 to 80% of what it adds under continuous checkpoints. The same saturation is at work: the loop is already lagged.</li>
+    <li><strong>The start date matters little</strong> for the late milestones, as long as the rule is in force before the fast part. A rule that starts only once SAR exists still gets about two thirds of the ASI delay. A gap that grows from 14 to 90 days over 2027 does as well as 90 days from the start, unless takeoff is already under way, as in the fast example.</li>
+    <li><strong>Research taste is the part that matters most.</strong> Delaying only coding help gets about a third of the ASI delay. Delaying only help with choosing experiments and research directions gets about 70%. An exemption for plain engineering use costs little. An exemption for research direction costs a lot.</li>
+    <li><strong>Leaks cost roughly in proportion.</strong> If 20% of research uses the newest model anyway, about 20 to 40% of the delay is lost. At these gap lengths there is no point at which the rule suddenly stops working.</li>
+    <li><strong>Infrequent releases shrink the added effect.</strong> If new models already reach internal use only every three to six months, a 14-day gap adds 30 to 80% of what it adds when checkpoints are available continuously. The research is already being done by an out-of-date model, so making it slightly more out of date matters less.</li>
   </ul>
 
-  <h2>Adjacent proposals</h2>
+  <h2>Related proposals</h2>
   <div class="tablewrap"><table id="adjTable"></table></div>
   <ul>
-    <li><strong>Longer gaps</strong> are the same instrument with diminishing returns. Nine months buys roughly 15 to 20 months to ASI.</li>
-    <li><strong>Cutting R&amp;D compute</strong> has the opposite profile. It delays AC by months, which no gap does, and it works in slow takeoffs. In a fast, software-driven takeoff it fades: halving R&amp;D compute delays ASI by about a month in the Q3.5 example, where a 90-day gap gives seven. The two are complements, and the model supports the claim that a gap strengthens as progress accelerates while a compute cap weakens.</li>
-    <li><strong>A ceiling on which models may do R&amp;D</strong>, here "nothing above AC level", delays ASI by four to eight years in these runs. It removes the feedback beyond the ceiling instead of lagging it. A waiting period is the automatic, weak form of internal-deployment blocking; the authority to keep blocking is the strong form.</li>
-    <li><strong>A gap on external deployment only</strong> does nothing in this model, which has no channel from external release to research speed.</li>
+    <li><strong>Longer gaps</strong> are the same tool with diminishing returns. Nine months buys roughly 15 to 20 months to ASI.</li>
+    <li><strong>Cutting R&amp;D compute</strong> works differently. It delays AC by months, which no gap does, and it works when takeoff is slow. When takeoff is fast and driven by software improvements, it matters less: in the fast example, halving R&amp;D compute delays ASI by about a month, where a 90-day gap delays it by seven. The two tools complement each other. The model supports the claim that a gap gets stronger as progress speeds up while a compute cap gets weaker.</li>
+    <li><strong>A limit on which models may do R&amp;D</strong>, here "nothing more capable than an Automated Coder," delays ASI by four to eight years in these runs. It removes the feedback beyond the limit, where a gap only delays it. A waiting period is the automatic, weak form of blocking internal deployment. The authority to keep blocking is the strong form.</li>
+    <li><strong>A gap on external release only</strong> does nothing in this model, because the model has no link from external release to research speed.</li>
   </ul>
 
   <h2>What this does not tell you</h2>
   <ul>
-    <li>The model has one actor. It says nothing about a rule that binds some developers and not others, or about a competitor that steals weights during the wait.</li>
-    <li>Enforcement is assumed perfect apart from the leakage rows. Developers do not respond by reallocating compute, pulling more checkpoints, or relabelling work.</li>
-    <li>Delay is the only outcome measured. The case for a waiting period also rests on testing time and human oversight, which the model does not represent.</li>
-    <li>The authors report that the model under-predicted the acceleration METR measured in late 2026. If the true feedback is stronger than the model's, the loop term is larger and the erosion term matters less, which would probably raise these delays toward the naive estimate. That is an inference from the reduced model, not a result.</li>
-    <li>The conditioned Monte Carlo groups are small (59 to 82 draws) and the conditioning bins are my reading of the Q3.5 post.</li>
+    <li>The model has a single AI developer. It says nothing about a rule that binds some developers and not others, or about a competitor that steals model weights during the wait.</li>
+    <li>Enforcement is assumed to be perfect, apart from the rows on leaks. Developers do not respond by moving compute around, saving more checkpoints, or relabeling work.</li>
+    <li>Delay is the only outcome measured. The case for a waiting period also rests on time for testing and on human oversight, which the model does not represent.</li>
+    <li>The authors report that the model predicted less acceleration than METR measured in late 2026. If the real feedback loop is stronger than the model's, the catch-up effects matter less and these delays would probably be larger. That is an inference from the three equations, not a result.</li>
+    <li>The variants of the rule and the related proposals were run on three single sets of assumptions, not across the full ranges. The "consistent with ~1.7x" groups are small (59 to 82 runs), and the cutoffs that define them are my reading of the authors' November post.</li>
   </ul>
 
   <h2>Reproducing this</h2>
-  <p class="note">Code: <a href="https://github.com/Eccentr1city/aifm-gap">github.com/Eccentr1city/aifm-gap</a>, a fork of <code>AI-Futures-Project/aifm-public</code> with the rule added as model parameters (<code>rnd_deployment_lag_years</code> and variants), a delay-differential solver, the reduced model (<code>gap_explorer/reduced_model.py</code>), the Monte Carlo and sensitivity scripts, and an interactive explorer. With the gap at zero the fork reproduces the published model exactly. Parameter sets are the three 16 Aug 2026 presets and one example trajectory from the Q3.5 update, which the fork reproduces to within a day of the live site.</p>
+  <p class="note">Code: <a href="https://github.com/Eccentr1city/aifm-gap">github.com/Eccentr1city/aifm-gap</a>, a fork of <code>AI-Futures-Project/aifm-public</code>. It adds the rule as model parameters (<code>rnd_deployment_lag_years</code> and variants), a solver for the resulting delay equations, the three-equation model (<code>gap_explorer/reduced_model.py</code>), the scripts behind every number here, and an interactive explorer. With the gap set to zero the fork reproduces the published model exactly. The single sets of assumptions used are the three presets dated August 16, 2026 and one example trajectory from the authors' November update, which the fork reproduces to within a day of the live site.</p>
 </main>
 
 <script>
@@ -170,15 +183,15 @@ const pct = (x) => Math.round(x * 100) + '%';
 /* ----- Monte Carlo table ----- */
 (function () {
   const tb = $('mcTable'); const head = H('tr');
-  for (const [t, c] of [['Parameter distribution', ''], ['Median ASI date, no rule', 'num'], ['14-day gap', 'num'], ['60-day gap', 'num'], ['90-day gap', 'num']]) head.append(H('th', { class: c }, t));
+  for (const [t, c] of [['Whose assumptions', ''], ['Typical ASI date, no rule', 'num'], ['14-day gap', 'num'], ['60-day gap', 'num'], ['90-day gap', 'num']]) head.append(H('th', { class: c }, t));
   tb.append(head);
   const names = { daniel: 'Daniel', eli: 'Eli' };
-  const sub = H('tr', { class: 'group' }); sub.append(H('td', { colspan: 5 }, 'Delay to ASI: median (10th to 90th percentile)')); tb.append(sub);
-  const row = (label, t) => { const tr = H('tr'); const td = H('td', {}, label + ' '); td.append(H('small', {}, '· ' + t.n + ' draws')); tr.append(td, H('td', { class: 'num' }, fmtDate(t.date)));
+  const sub = H('tr', { class: 'group' }); sub.append(H('td', { colspan: 5 }, 'Delay to ASI: typical value (range covering the middle 80% of runs)')); tb.append(sub);
+  const row = (label, t) => { const tr = H('tr'); const td = H('td', {}, label + ' '); td.append(H('small', {}, '· ' + t.n + ' runs')); tr.append(td, H('td', { class: 'num' }, fmtDate(t.date)));
     for (const g of ['14', '60', '90']) { const c = H('td', { class: 'num' }, fmtDelay(t.delay[g][1]) + ' '); c.append(H('span', { class: 'range' }, '(' + fmtDelay(t.delay[g][0]) + ' to ' + fmtDelay(t.delay[g][2]) + ')')); tr.append(c); }
     tb.append(tr); };
-  for (const who of Object.keys(DATA.mc)) { row(names[who] + ', as published', DATA.mc[who].tables.all.ASI); row(names[who] + ', conditioned on ~1.7x', DATA.mc[who].tables.both.ASI); }
-  const sub2 = H('tr', { class: 'group' }); sub2.append(H('td', { colspan: 5 }, 'Delay to earlier milestones, Daniel as published: median')); tb.append(sub2);
+  for (const who of Object.keys(DATA.mc)) { row(names[who] + ', full range', DATA.mc[who].tables.all.ASI); row(names[who] + ', consistent with ~1.7x', DATA.mc[who].tables.both.ASI); }
+  const sub2 = H('tr', { class: 'group' }); sub2.append(H('td', { colspan: 5 }, 'Delay to earlier milestones, Daniel, full range: typical value')); tb.append(sub2);
   for (const m of ['AC', 'SAR', 'TED-AI']) { const t = DATA.mc.daniel.tables.all[m]; const tr = H('tr'); tr.append(H('td', {}, m), H('td', { class: 'num' }, fmtDate(t.date)));
     for (const g of ['14', '60', '90']) tr.append(H('td', { class: 'num' }, fmtDelay(t.delay[g][1]))); tb.append(tr); }
   const f = (k) => Object.values(DATA.mc).map(m => m.fit['14:' + k]);
@@ -219,7 +232,7 @@ function tipFor(plot) { const tip = H('div', { class: 'tip', hidden: '' }); plot
 /* ----- decomposition bars ----- */
 (function () {
   const steps = DATA.single['daniel-08-16-26'].decomposition['14'];
-  const short = ['One gap per e-folding of uplift', '+ the loop saturates', '+ experiment compute and staff keep growing', '+ training compute keeps arriving', '+ capability is cumulative', 'Full model'];
+  const short = ['If the losses simply added up', '+ the loss has a limit', '+ experiment compute and staff keep growing', '+ training compute keeps arriving', '+ capability builds up gradually', 'Full model'];
   const W = 720, rowH = 40, m = { l: 300, r: 60, t: 6, b: 6 }, Hh = m.t + m.b + rowH * steps.length, plot = $('decompChart'), svg = S('svg', { viewBox: `0 0 ${W} ${Hh}`, role: 'img', 'aria-label': 'Decomposition of the delay' });
   const xmax = 110, sx = (v) => m.l + v / xmax * (W - m.l - m.r); const tip = tipFor(plot);
   steps.forEach((s, i) => { const y = m.t + i * rowH + 9, w = sx(s[1]) - m.l, full = i === steps.length - 1;
@@ -253,20 +266,21 @@ scatter('scatterRule', 1, 'var(--accent)'); scatter('scatterRed', 2, 'var(--acce
 
 /* ----- sensitivity and adjacent-proposal tables, scoped by parameter set ----- */
 (function () {
-  const ids = Object.keys(DATA.sens), names = { 'daniel-08-16-26': "Daniel's median", 'eli-08-16-26': "Eli's median", 'q35-near-ac-coding': 'Q3.5 example (fast)' };
+  const ids = Object.keys(DATA.sens), names = { 'daniel-08-16-26': "Daniel's median", 'eli-08-16-26': "Eli's median", 'q35-near-ac-coding': 'Fast example' };
   const seg = $('worldSeg'); let cur = ids[0];
+  const usDate = (t) => t.replace(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})/g, '$2 $1, $3');
   const render = () => {
     const rows = DATA.sens[cur], by = (g) => rows.filter(r => r[0] === g), find = (g, l) => rows.find(r => r[0] === g && r[1] === l);
     const st = $('sensTable'); st.textContent = ''; let h = H('tr');
     for (const [t, c] of [['Variant of the rule', ''], ['14-day gap: delay to ASI', 'num'], ['90-day gap: delay to ASI', 'num']]) h.append(H('th', { class: c }, t)); st.append(h);
     const base14 = by('14-day gap')[0][5], base90 = by('90-day gap')[0][5];
-    for (const r of by('14-day gap')) { const r90 = find('90-day gap', r[1]); const tr = H('tr'); tr.append(H('td', {}, r[1].charAt(0).toUpperCase() + r[1].slice(1)));
+    for (const r of by('14-day gap')) { const r90 = find('90-day gap', r[1]); const tr = H('tr'); tr.append(H('td', {}, usDate(r[1].charAt(0).toUpperCase() + r[1].slice(1))));
       for (const [v, b] of [[r[5], base14], [r90 ? r90[5] : null, base90]]) { const td = H('td', { class: 'num' }, fmtDelay(v) + ' '); if (v != null && b) td.append(H('span', { class: 'range' }, '(' + pct(v / b) + ')')); tr.append(td); }
       st.append(tr); }
     const at = $('adjTable'); at.textContent = ''; h = H('tr');
     for (const [t, c] of [['Proposal', ''], ['Delay to AC', 'num'], ['Delay to SAR', 'num'], ['Delay to ASI', 'num']]) h.append(H('th', { class: c }, t)); at.append(h);
     const list = [by('14-day gap')[0], by('90-day gap')[0], ...by('Ramping gap'), ...by('Adjacent proposals'), ...by('Release cadence alone')];
-    const label = (r) => r[0] === '14-day gap' ? '14-day gap' : r[0] === '90-day gap' ? '90-day gap' : r[1].charAt(0).toUpperCase() + r[1].slice(1);
+    const label = (r) => r[0] === '14-day gap' ? '14-day gap' : r[0] === '90-day gap' ? '90-day gap' : usDate(r[1].charAt(0).toUpperCase() + r[1].slice(1));
     for (const r of list) { const tr = H('tr'); tr.append(H('td', {}, label(r)), H('td', { class: 'num' }, fmtDelay(r[2])), H('td', { class: 'num' }, fmtDelay(r[3])), H('td', { class: 'num' }, fmtDelay(r[5]))); at.append(tr); }
     seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === cur)));
   };

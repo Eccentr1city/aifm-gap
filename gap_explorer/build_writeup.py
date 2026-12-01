@@ -16,7 +16,7 @@ data = {
                  'speed': m['fit']['14:ASI']['per_decade_by_speed']}
            for who, m in D['mc'].items()},
     'points': [[p['actual'], p['rule'], p['reduced']] for who in D['mc'] for p in D['mc'][who]['points'] if p['g'] == '14' and p['m'] == 'ASI'],
-    'single': {pid: {'name': w['name'], 'sweep': [[s['gap']] + [r1(s['delay'][k]) for k in ('AC', 'SAR', 'TED-AI', 'ASI')] for s in w['sweep']],
+    'single': {pid: {'name': {'q35-near-ac-coding': 'Fast example'}.get(pid, w['name']), 'sweep': [[s['gap']] + [r1(s['delay'][k]) for k in ('AC', 'SAR', 'TED-AI', 'ASI')] for s in w['sweep']],
                      'decomposition': {g: [[s['label'], r1(s['delay']['ASI'])] for s in steps] for g, steps in w['decomposition'].items()}}
                for pid, w in D['single'].items()},
     'sens': {pid: [[r['group'], r['label']] + [r1(r['delay'][k]) for k in ('AC', 'SAR', 'TED-AI', 'ASI')] for r in w['rows']] for pid, w in D['sensitivity'].items()},

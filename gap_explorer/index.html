@@ -393,7 +393,7 @@ function renderMC(mc) {
     for (const [title, grp] of groups) {
       const card = h('div', { class: 'card tablewrap' }); card.style.marginBottom = '12px';
       card.append(h('div', { class: 'subtitle' }, title + ' · ' + grp.length + ' paired draws'));
-      if (grp.length < 5) { card.append(h('p', { class: 'note' }, 'Too few draws to summarise.')); host.append(card); continue; }
+      if (grp.length < 5) { card.append(h('p', { class: 'note' }, 'Too few draws to summarize.')); host.append(card); continue; }
       const tb = h('table'); const head = h('tr');
       for (const [t, c] of [['Milestone', ''], ['Median date, no gap', 'num'], ...d.gaps_days.map(g => [g + '-day gap: median delay (10th–90th pct)', 'num'])]) head.append(h('th', { class: c }, t));
       tb.append(head);

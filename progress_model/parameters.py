@@ -152,7 +152,7 @@ class Parameters:
     # Reimplementation of a parameter the live website's "Q3.5 edition" sends but the
     # public repo does not yet contain: the date whose progress rate converts the
     # taste slope from SDs per progress-year into SDs per OOM. None => present_day
-    # (the published behaviour). The Q3.5 edition uses 2025.5 ("SDs per 2025-year").
+    # (the published behavior). The Q3.5 edition uses 2025.5 ("SDs per 2025-year").
     taste_slope_reference_date: Optional[float] = None
 
     rnd_deployment_lag_years: float = 0.0
