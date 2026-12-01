@@ -1,5 +1,12 @@
 # AI Futures Model
 
+> **This is a fork.** It adds a mandatory waiting period between a model finishing
+> training and its first use for AI R&D, and analyses what that does to the model's
+> forecasts. Read the [write-up](https://eccentr1city.github.io/aifm-gap/), then
+> [what changed and why](gap_explorer/README.md). [CLAUDE.md](CLAUDE.md) maps the
+> repository. Everything below is the original project's README. The unmodified
+> upstream release is on the `main` branch.
+
 The model and website behind [aifuturesmodel.com](https://www.aifuturesmodel.com/),
 an interactive forecast of AI timelines and takeoff speeds.
 

@@ -141,7 +141,7 @@ and the gap at zero, the upstream code path runs unchanged.
 
 ## Analysis and write-up
 
-- `writeup.html` (built by `build_writeup.py` from `writeup_template.html` and
+- `writeup.html` and the standalone `docs/index.html` (built by `build_writeup.py` from `writeup_template.html` and
   `results/report_data.json`) is the short write-up. The explorer serves it at
   http://127.0.0.1:5340/writeup.
 - `reduced_model.py`: a three-line model, driven only by a no-gap run, that

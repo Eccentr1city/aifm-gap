@@ -55,6 +55,7 @@ tr.group td { font-weight: 600; font-size: 12.5px; color: var(--fg-2); letter-sp
 .seg button { font: 13px var(--font-body); padding: 5px 12px; background: transparent; color: var(--fg-2); border: 0; cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
 .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+a { color: var(--accent); }
 code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
 .note { font-size: 14px; color: var(--fg-2); }
 </style>
@@ -150,7 +151,7 @@ dp/dt  = 10^(EC − p) / ln 10</div>
   </ul>
 
   <h2>Reproducing this</h2>
-  <p class="note">Code: a fork of <code>AI-Futures-Project/aifm-public</code> with the rule added as model parameters (<code>rnd_deployment_lag_years</code> and variants), a delay-differential solver, the reduced model (<code>gap_explorer/reduced_model.py</code>), the Monte Carlo and sensitivity scripts, and an interactive explorer. With the gap at zero the fork reproduces the published model exactly. Parameter sets are the three 16 Aug 2026 presets and one example trajectory from the Q3.5 update, which the fork reproduces to within a day of the live site.</p>
+  <p class="note">Code: <a href="https://github.com/Eccentr1city/aifm-gap">github.com/Eccentr1city/aifm-gap</a>, a fork of <code>AI-Futures-Project/aifm-public</code> with the rule added as model parameters (<code>rnd_deployment_lag_years</code> and variants), a delay-differential solver, the reduced model (<code>gap_explorer/reduced_model.py</code>), the Monte Carlo and sensitivity scripts, and an interactive explorer. With the gap at zero the fork reproduces the published model exactly. Parameter sets are the three 16 Aug 2026 presets and one example trajectory from the Q3.5 update, which the fork reproduces to within a day of the live site.</p>
 </main>
 
 <script>

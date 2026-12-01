@@ -23,4 +23,10 @@ data = {
 }
 html = (HERE / 'writeup_template.html').read_text().replace('/*__DATA__*/null', json.dumps(data, separators=(',', ':')))
 (HERE / 'writeup.html').write_text(html)
+# A standalone copy for GitHub Pages (the artifact version is a fragment without a document skeleton).
+docs = HERE.parent / 'docs'
+(docs / 'index.html').write_text('<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+                                 '<meta name="viewport" content="width=device-width, initial-scale=1">\n' + html.split('\n', 1)[0]
+                                 + '\n</head>\n<body style="margin:0">\n' + html.split('\n', 1)[1] + '\n</body>\n</html>\n')
+(docs / '.nojekyll').write_text('')
 print('wrote writeup.html', len(html) // 1024, 'KB;', len(data['points']), 'scatter points')
