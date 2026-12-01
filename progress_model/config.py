@@ -145,6 +145,10 @@ EULER_FALLBACK_STEPS_PER_YEAR = 10
 DENSE_OUTPUT_STEP_SIZE = 0.1  # Step size in years for output time series (was 250 points over 50 years = 0.2 years/step)
 
 # ODE step size logging configuration
+# Route no-gap runs through the deployment-gap stepper (tighter tolerances) so a
+# gap/no-gap comparison is not contaminated by solver differences. Off by default:
+# the default no-gap path is the original integrator, bit for bit.
+PRECISE_NO_GAP_INTEGRATOR = False
 ODE_STEP_SIZE_LOGGING = False
 ODE_SMALL_STEP_THRESHOLD = 1e-6  # Threshold for warning about very small steps
 ODE_STEP_VARIATION_THRESHOLD = 100.0  # Threshold for warning about step size variation

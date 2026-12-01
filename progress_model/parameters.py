@@ -140,8 +140,72 @@ class Parameters:
     sos_mode: bool = field(default_factory=lambda: cfg.DEFAULT_PARAMETERS['sos_mode'])
     sos_start_milestone: str = field(default_factory=lambda: cfg.DEFAULT_PARAMETERS['sos_start_milestone'])
 
+    # R&D DEPLOYMENT GAP (the "waiting period"). A model that finishes training at
+    # time t may not be used for AI R&D until t + rnd_deployment_lag_years. Inside
+    # the ODE this means the automation fraction, coding-automation efficiency and
+    # AI research taste that feed research effort are read at the progress of the
+    # newest model that has cleared the waiting period, logE(t - lag), instead of
+    # the frontier logE(t). Training itself (d logE/dt) is not delayed.
+    # The rule starts at rnd_deployment_lag_start (None => present_day): models
+    # already in use at that date stay in use, and nothing newer is deployed for
+    # R&D until it has waited out the gap. 0 => the original model, bit for bit.
+    # Reimplementation of a parameter the live website's "Q3.5 edition" sends but the
+    # public repo does not yet contain: the date whose progress rate converts the
+    # taste slope from SDs per progress-year into SDs per OOM. None => present_day
+    # (the published behaviour). The Q3.5 edition uses 2025.5 ("SDs per 2025-year").
+    taste_slope_reference_date: Optional[float] = None
+
+    rnd_deployment_lag_years: float = 0.0
+    rnd_deployment_lag_start: Optional[float] = None
+    # --- Variants of the rule (all default to "off") ---
+    # Which AI contribution is held back: 'all', 'coding' (coding automation only;
+    # research taste comes from the frontier model) or 'taste' (the reverse).
+    rnd_deployment_lag_scope: str = 'all'
+    # A gap that changes over time: [[date, days], ...], linear between the points and
+    # flat after the last. The rule starts at the first date. Overrides lag_years/lag_start.
+    rnd_deployment_lag_schedule: Optional[list] = None
+    # Discrete releases: after the rule starts, a new model is only finished every
+    # this many years (and then waits out the gap). 0 => continuous checkpoints.
+    rnd_deployment_release_interval_years: float = 0.0
+    # Fraction of research effort that uses the frontier model anyway (exemptions,
+    # evasion). 0 => the rule is airtight.
+    rnd_deployment_lag_leakage: float = 0.0
+    # A hard ceiling instead of (or on top of) a delay: no model above this progress
+    # level may be used for AI R&D. A number (logE), or 'AC' for the AC threshold.
+    rnd_deployment_progress_cap: Optional[object] = None
+
     def __post_init__(self):
         """Validate and sanitize parameters after initialization"""
+        lag = self.rnd_deployment_lag_years
+        lag = 0.0 if lag is None else float(lag)
+        if not np.isfinite(lag) or lag < 0:
+            raise ValueError(f"rnd_deployment_lag_years must be a finite number >= 0, got {self.rnd_deployment_lag_years}")
+        self.rnd_deployment_lag_years = lag
+        if self.rnd_deployment_lag_scope not in ('all', 'coding', 'taste'):
+            raise ValueError(f"rnd_deployment_lag_scope must be 'all', 'coding' or 'taste', got {self.rnd_deployment_lag_scope!r}")
+        self.rnd_deployment_release_interval_years = float(self.rnd_deployment_release_interval_years or 0.0)
+        self.rnd_deployment_lag_leakage = float(self.rnd_deployment_lag_leakage or 0.0)
+        if not (0.0 <= self.rnd_deployment_lag_leakage <= 1.0) or self.rnd_deployment_release_interval_years < 0:
+            raise ValueError("rnd_deployment_lag_leakage must be in [0, 1] and the release interval >= 0")
+        if self.rnd_deployment_lag_schedule is not None:
+            sched = sorted((float(d), float(days)) for d, days in self.rnd_deployment_lag_schedule)
+            if not sched or any(days < 0 for _, days in sched):
+                raise ValueError("rnd_deployment_lag_schedule needs at least one [date, days] point with days >= 0")
+            for (d0, g0), (d1, g1) in zip(sched, sched[1:]):
+                if d1 <= d0 or (g1 - g0) / 365.25 >= (d1 - d0):
+                    raise ValueError("rnd_deployment_lag_schedule: the gap may not grow by a day or more per day")
+            self.rnd_deployment_lag_schedule = [list(x) for x in sched]
+            self.rnd_deployment_lag_start = sched[0][0]
+            lag = max(days for _, days in sched) / 365.25
+        if self.rnd_deployment_lag_start is not None:
+            self.rnd_deployment_lag_start = float(self.rnd_deployment_lag_start)
+            if lag > 0 and self.present_day is not None and self.rnd_deployment_lag_start < float(self.present_day) - 1e-9:
+                # Everything before present_day is calibrated to observed history
+                # (uplift, horizon, revenue, ECI). A rule that started earlier would
+                # contradict the data the model is anchored on.
+                raise ValueError(
+                    f"rnd_deployment_lag_start ({self.rnd_deployment_lag_start}) must not be earlier than "
+                    f"present_day ({self.present_day}): the pre-present trajectory is calibrated to history")
         # Normalize taste parameters early so downstream numpy ops see scalars
         self.median_to_top_taste_multiplier = _coerce_float_scalar(
             self.median_to_top_taste_multiplier, "median_to_top_taste_multiplier")

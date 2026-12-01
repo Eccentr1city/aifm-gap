@@ -294,7 +294,8 @@ def compute_aggregate_research_taste(ai_research_taste, taste_distribution: Tast
 
 
 def progress_rate_at_time(t: float, state: List[float], time_series_data: TimeSeriesData, params: Parameters, RS_0: float = None,
-                          boost: float = 1.0, stolen_rs_growth_rate: float = 0.0) -> List[float]:
+                          boost: float = 1.0, stolen_rs_growth_rate: float = 0.0,
+                          deployed_progress: float = None, deployed_scope: str = 'all') -> List[float]:
     """
     Compute instantaneous rates for both logE and research stock.
     This is the RHS of the coupled differential equation system.
@@ -309,6 +310,10 @@ def progress_rate_at_time(t: float, state: List[float], time_series_data: TimeSe
         time_series_data: Input time series
         params: Model parameters
         RS_0: Initial research stock (for computing software efficiency from RS)
+        deployed_progress: logE of the newest model that may be used for AI R&D
+            (see Parameters.rnd_deployment_lag_years). None => the frontier logE,
+            i.e. no gap. Only the AI-capability terms of research effort read it;
+            d(logE)/dt still integrates the frontier's own effective compute.
     Returns:
         [d(logE)/dt, dRS/dt] - rates for both state variables
     """
@@ -323,7 +328,13 @@ def progress_rate_at_time(t: float, state: List[float], time_series_data: TimeSe
 
     logE, research_stock = state
 
-    model_progress = logE
+    # The capability level that does the research: the frontier, unless an R&D
+    # deployment gap holds the newest models back.
+    # deployed_scope narrows the rule to one of the two skills: 'coding' delays
+    # only coding automation (taste comes from the frontier model), 'taste' the reverse.
+    _deployed = logE if deployed_progress is None else float(deployed_progress)
+    coding_progress = _deployed if deployed_scope in ('all', 'coding') else logE
+    taste_progress = _deployed if deployed_scope in ('all', 'taste') else logE
 
     if not np.isfinite(logE):
         logger.warning(f"Invalid logE: {logE}")
@@ -376,13 +387,13 @@ def progress_rate_at_time(t: float, state: List[float], time_series_data: TimeSe
             coding_labor = compute_coding_labor_deprecated(None, inference_H100e, L_HUMAN, params.rho_coding_labor, params.parallel_penalty, params.coding_labor_normalization, human_only=True)
         else:
             # Compute automation fraction from cumulative progress
-            automation_fraction = compute_automation_fraction(model_progress, params)
+            automation_fraction = compute_automation_fraction(coding_progress, params)
             if not (0 <= automation_fraction <= 1):
                 logger.warning(f"Invalid automation fraction {automation_fraction} at logE {logE}")
                 automation_fraction = np.clip(automation_fraction, 0.0, 1.0)
 
             # Compute AI research taste and aggregate research taste
-            ai_research_taste = compute_ai_research_taste(model_progress, params)
+            ai_research_taste = compute_ai_research_taste(taste_progress, params)
             aggregate_research_taste = compute_aggregate_research_taste(ai_research_taste, params.taste_distribution)
 
             # Compute cognitive output with validation
@@ -390,7 +401,7 @@ def progress_rate_at_time(t: float, state: List[float], time_series_data: TimeSe
                 # Map model quantities to H, C, E (E is effective compute)
                 H = float(L_HUMAN)
                 C = float(inference_H100e)
-                lnE = float(np.log(cfg.BASE_FOR_SOFTWARE_LOM) * model_progress)
+                lnE = float(np.log(cfg.BASE_FOR_SOFTWARE_LOM) * coding_progress)
                 try:
                     # Build or reuse AutomationModel for frontier (uses current anchors)
                     automation_model = params.automation_model

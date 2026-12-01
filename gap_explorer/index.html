@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R&amp;D Deployment Gap</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+  --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10);
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  --good: #006300;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+    --good: #0ca30c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 28px 16px 64px; }
+h1 { font-size: 26px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
+h2 { font-size: 17px; margin: 36px 0 4px; }
+p.lede { color: var(--ink-2); max-width: 78ch; margin: 0 0 20px; }
+p.note { color: var(--ink-2); max-width: 86ch; margin: 4px 0 14px; font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px 28px; }
+.control label { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.control label b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.control input[type=range] { width: 100%; margin: 6px 0 2px; accent-color: var(--s2); }
+.control select { width: 100%; margin-top: 6px; padding: 6px 8px; font: inherit; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.chips button { font: inherit; font-size: 12px; padding: 2px 9px; border-radius: 999px; cursor: pointer;
+  color: var(--ink-2); background: transparent; border: 1px solid var(--axis); }
+.chips button:hover { color: var(--ink); border-color: var(--muted); }
+details.params { margin-top: 14px; border-top: 1px solid var(--grid); padding-top: 10px; }
+details.params summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
+details.params .controls { margin-top: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 16px; }
+.tile .label { font-size: 13px; color: var(--ink-2); }
+.tile .value { font-size: 28px; font-weight: 600; line-height: 1.25; }
+.tile .sub { font-size: 13px; color: var(--ink-2); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; }
+@media (max-width: 480px) { .grid2 { grid-template-columns: 1fr; } }
+.chart h3 { font-size: 14px; margin: 0; }
+.chart .subtitle { font-size: 12.5px; color: var(--ink-2); margin: 2px 0 6px; min-height: 2.6em; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink-2); margin-bottom: 2px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { flex: none; }
+.plot { position: relative; }
+.plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.plot text { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.plot text.endlabel { fill: var(--ink-2); }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.12); border-radius: 8px; padding: 8px 10px; font-size: 12.5px;
+  white-space: nowrap; display: none; z-index: 2; }
+.tip .when { color: var(--ink-2); margin-bottom: 4px; }
+.tip .row { display: flex; align-items: center; gap: 8px; }
+.tip .row b { font-variant-numeric: tabular-nums; min-width: 5.5em; }
+.tip .row span { color: var(--ink-2); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); }
+th { font-weight: 600; font-size: 12.5px; color: var(--ink-2); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td small { color: var(--ink-2); }
+.tablewrap { overflow-x: auto; }
+.loading { opacity: 0.5; transition: opacity 0.15s; }
+#error { color: #c0392b; font-size: 14px; margin-top: 10px; display: none; }
+code { font-size: 0.92em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>What does a mandatory R&amp;D deployment gap do to AI timelines?</h1>
+  <p class="lede">The AI Futures Model, run twice with the same parameters: once as published, and once with a rule
+  that a newly trained model must wait a fixed number of days before it may be used for AI R&amp;D. Training of the
+  next model is never paused; only the use of new models for research is delayed.</p>
+
+  <section class="card">
+    <div class="controls">
+      <div class="control">
+        <label for="gap">Gap before a new model can do AI R&amp;D <b id="gapVal"></b></label>
+        <input id="gap" type="range" min="0" max="365" step="1" value="14">
+        <div class="chips" id="gapChips"></div>
+      </div>
+      <div class="control">
+        <label for="start">Rule takes effect <b id="startVal"></b></label>
+        <input id="start" type="range" min="0" max="48" step="1" value="4">
+        <div class="chips"><button data-start="4">Dec 2026</button><button data-start="11">Jul 2027</button><button data-start="17">Jan 2028</button></div>
+      </div>
+      <div class="control">
+        <label for="preset">Model parameters</label>
+        <select id="preset"></select>
+      </div>
+    </div>
+    <details class="params">
+      <summary>Adjust the four headline parameters from the website</summary>
+      <div class="controls" id="paramControls"></div>
+    </details>
+    <div id="error"></div>
+  </section>
+
+  <div id="results">
+    <div class="tiles" id="tiles"></div>
+
+    <h2>Milestone dates</h2>
+    <p class="note">A milestone date is when a model with that capability has been trained, the same definition the
+    website uses. Under the rule that model first works on AI R&amp;D one gap later.</p>
+    <div class="card tablewrap"><table id="msTable"></table></div>
+
+    <h2>Trajectories</h2>
+    <p class="note">Hover any chart for values.</p>
+    <div class="grid2" id="charts"></div>
+
+    <h2>How the delay scales with the length of the gap</h2>
+    <p class="note">Each point reruns the model with a different gap, holding everything else at the settings above.</p>
+    <div class="grid2"><div class="card chart" id="sweepChart"></div><div class="card tablewrap"><table id="sweepTable"></table></div></div>
+
+    <h2>Across the forecasters' full parameter distributions</h2>
+    <p class="note" id="mcNote">Paired Monte Carlo: every sampled parameter set is run with no gap and with each gap, so
+    the delay is measured draw by draw, with the rule starting on 1 Dec 2026. The second and third tables keep only the
+    draws consistent with METR's estimate that AI is already speeding progress up about 1.7x, which is how the authors'
+    Q3.5 2026 update conditions the model. Precomputed by <code>gap_explorer/monte_carlo.py</code>; these do not respond
+    to the sliders above.</p>
+    <div id="mc"></div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const SVGNS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs = {}, text) => {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+const h = (tag, attrs = {}, text) => {
+  const n = document.createElement(tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text !== undefined) n.textContent = text;
+  return n;
+};
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtDate = (t) => { if (t == null) return 'not by 2060'; const y = Math.floor(t); const d = new Date(Date.UTC(y, 0, 1) + (t - y) * 365.25 * 864e5);
+  return MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+const fmtDay = (t) => { if (t == null) return '–'; const y = Math.floor(t); const d = new Date(Date.UTC(y, 0, 1) + (t - y) * 365.25 * 864e5);
+  return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+const fmtDelay = (days) => { if (days == null || !isFinite(days)) return '–'; const a = Math.abs(days);
+  if (a < 0.5) return '0 days'; const s = days < 0 ? '−' : '+';
+  if (a < 60) return s + Math.round(a) + ' days'; if (a < 730) return s + (a / 30.44).toFixed(1) + ' months'; return s + (a / 365.25).toFixed(1) + ' years'; };
+const fmtDur = (yrs) => yrs == null ? '–' : (yrs < 2 ? (yrs * 12).toFixed(1) + ' months' : yrs.toFixed(1) + ' years');
+const fmtNum = (v) => { if (v == null || !isFinite(v)) return '–'; const a = Math.abs(v);
+  if (a >= 1e6) return v.toExponential(1).replace('e+', 'e'); if (a >= 1000) return Math.round(v).toLocaleString();
+  if (a >= 100) return v.toFixed(0); if (a >= 10) return v.toFixed(1); return v.toFixed(2); };
+
+/* ---------- line chart with crosshair tooltip ---------- */
+function lineChart(host, cfg) {
+  host.textContent = '';
+  host.append(h('h3', {}, cfg.title), h('div', { class: 'subtitle' }, cfg.subtitle || ''));
+  if (cfg.series.length > 1) {
+    const lg = h('div', { class: 'legend' });
+    for (const s of cfg.series) {
+      const item = h('span');
+      const key = el('svg', { width: 22, height: 8, viewBox: '0 0 22 8' });
+      key.append(el('line', { x1: 1, x2: 21, y1: 4, y2: 4, stroke: s.color, 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-dasharray': s.dash || '' }));
+      item.append(key, document.createTextNode(s.name));
+      lg.append(item);
+    }
+    host.append(lg);
+  }
+  const W = 560, H = 290, m = { l: 52, r: cfg.endLabels ? 64 : 16, t: 10, b: 26 };
+  const plot = h('div', { class: 'plot' });
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': cfg.title });
+  const [x0, x1] = cfg.xDomain;
+  let lo = Infinity, hi = -Infinity;
+  for (const s of cfg.series) for (let i = 0; i < s.x.length; i++) {
+    const v = s.y[i]; if (v == null || s.x[i] < x0 || s.x[i] > x1) continue;
+    if (cfg.log && v <= 0) continue;
+    if (v < lo) lo = v; if (v > hi) hi = v;
+  }
+  if (!isFinite(lo)) { lo = 0; hi = 1; }
+  if (cfg.yMax != null) hi = Math.min(hi, cfg.yMax);
+  if (cfg.yMin != null) lo = cfg.yMin;
+  const ty = cfg.log ? Math.log10 : (v) => v;
+  let a = ty(lo), b = ty(hi);
+  if (cfg.log) { a = Math.floor(a); b = Math.max(a + 1, Math.ceil(b)); } else { if (b <= a) b = a + 1; const pad = (b - a) * 0.06; b += pad; if (cfg.yMin == null) a -= pad; }
+  const sx = (x) => m.l + (x - x0) / (x1 - x0) * (W - m.l - m.r);
+  const sy = (v) => { const c = Math.min(Math.max(ty(v), a - (b - a)), b + (b - a) * 0.02); return H - m.b - (c - a) / (b - a) * (H - m.t - m.b); };
+  // y grid
+  let ticks = [];
+  if (cfg.log) { const step = Math.max(1, Math.ceil((b - a) / 6)); for (let e = a; e <= b; e += step) ticks.push(Math.pow(10, e)); }
+  else { const raw = (b - a) / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))); const step = [1, 2, 5, 10].map(k => k * mag).find(s => s >= raw);
+    for (let v = Math.ceil(a / step) * step; v <= b + 1e-9; v += step) ticks.push(v); }
+  for (const v of ticks) {
+    svg.append(el('line', { x1: m.l, x2: W - m.r, y1: sy(v), y2: sy(v), stroke: 'var(--grid)', 'stroke-width': 1 }));
+    svg.append(el('text', { x: m.l - 8, y: sy(v) + 4, 'text-anchor': 'end' }, cfg.yFmt ? cfg.yFmt(v) : fmtNum(v)));
+  }
+  // x axis
+  svg.append(el('line', { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: 'var(--axis)', 'stroke-width': 1 }));
+  if (cfg.xTicks) for (const v of cfg.xTicks) svg.append(el('text', { x: sx(v), y: H - 8, 'text-anchor': 'middle' }, cfg.xFmt ? cfg.xFmt(v) : v));
+  else { const span = x1 - x0, step = span > 12 ? 2 : span > 5 ? 1 : 0.5;
+    for (let v = Math.ceil(x0 / step) * step; v <= x1 + 1e-9; v += step) {
+      const lab = Number.isInteger(v) ? String(v) : 'Jul';
+      svg.append(el('text', { x: sx(v), y: H - 8, 'text-anchor': 'middle' }, lab));
+    } }
+  // optional vertical reference markers
+  for (const mk of (cfg.markers || [])) {
+    if (mk.x == null || mk.x < x0 || mk.x > x1) continue;
+    svg.append(el('line', { x1: sx(mk.x), x2: sx(mk.x), y1: m.t, y2: H - m.b, stroke: 'var(--axis)', 'stroke-width': 1 }));
+    svg.append(el('text', { x: sx(mk.x) + 4, y: m.t + 10 }, mk.label));
+  }
+  // series
+  const clip = 'c' + Math.random().toString(36).slice(2);
+  const cp = el('clipPath', { id: clip }); cp.append(el('rect', { x: m.l, y: m.t - 4, width: W - m.l - m.r, height: H - m.t - m.b + 4 })); svg.append(cp);
+  for (const s of cfg.series) {
+    let d = '', pen = false;
+    for (let i = 0; i < s.x.length; i++) {
+      const v = s.y[i], x = s.x[i];
+      if (v == null || x < x0 || x > x1 || (cfg.log && v <= 0)) { pen = false; continue; }
+      d += (pen ? 'L' : 'M') + sx(x).toFixed(1) + ' ' + sy(v).toFixed(1); pen = true;
+    }
+    svg.append(el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round',
+      'stroke-dasharray': s.dash || '', 'clip-path': `url(#${clip})` }));
+    if (s.points) for (let i = 0; i < s.x.length; i++) if (s.y[i] != null)
+      svg.append(el('circle', { cx: sx(s.x[i]), cy: sy(s.y[i]), r: 4, fill: s.color, stroke: 'var(--surface)', 'stroke-width': 2 }));
+    if (cfg.endLabels) { let j = s.x.length - 1; while (j >= 0 && s.y[j] == null) j--;
+      if (j >= 0) svg.append(el('text', { class: 'endlabel', x: sx(s.x[j]) + 8, y: sy(s.y[j]) + 4 }, s.name)); }
+  }
+  // hover layer
+  const hair = el('line', { y1: m.t, y2: H - m.b, stroke: 'var(--muted)', 'stroke-width': 1, visibility: 'hidden' });
+  svg.append(hair);
+  const dots = cfg.series.map(s => { const c = el('circle', { r: 4, fill: s.color, stroke: 'var(--surface)', 'stroke-width': 2, visibility: 'hidden' }); svg.append(c); return c; });
+  const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' });
+  svg.append(hit);
+  const tip = h('div', { class: 'tip' });
+  plot.append(svg, tip); host.append(plot);
+  const nearest = (s, x) => { let lo2 = 0, hi2 = s.x.length - 1; while (hi2 - lo2 > 1) { const mid = (lo2 + hi2) >> 1; if (s.x[mid] < x) lo2 = mid; else hi2 = mid; }
+    return Math.abs(s.x[lo2] - x) <= Math.abs(s.x[hi2] - x) ? lo2 : hi2; };
+  hit.addEventListener('pointermove', (ev) => {
+    const r = svg.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width * W;
+    let x = x0 + (px - m.l) / (W - m.l - m.r) * (x1 - x0);
+    const ref = cfg.series[0]; const i0 = nearest(ref, x); x = ref.x[i0];
+    hair.setAttribute('x1', sx(x)); hair.setAttribute('x2', sx(x)); hair.setAttribute('visibility', 'visible');
+    tip.textContent = '';
+    tip.append(h('div', { class: 'when' }, cfg.tipX ? cfg.tipX(x) : fmtDay(x)));
+    cfg.series.forEach((s, k) => {
+      const i = nearest(s, x), v = s.y[i];
+      if (v == null || (cfg.log && v <= 0)) { dots[k].setAttribute('visibility', 'hidden'); }
+      else { dots[k].setAttribute('cx', sx(s.x[i])); dots[k].setAttribute('cy', sy(v)); dots[k].setAttribute('visibility', 'visible'); }
+      const row = h('div', { class: 'row' });
+      const key = el('svg', { width: 14, height: 8, viewBox: '0 0 14 8' });
+      key.append(el('line', { x1: 1, x2: 13, y1: 4, y2: 4, stroke: s.color, 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-dasharray': s.dash ? '3 3' : '' }));
+      row.append(key, h('b', {}, v == null ? '–' : (cfg.tipFmt ? cfg.tipFmt(v) : fmtNum(v))), h('span', {}, s.name));
+      tip.append(row);
+    });
+    tip.style.display = 'block';
+    const pr = plot.getBoundingClientRect(); let left = ev.clientX - pr.left + 14;
+    if (left + tip.offsetWidth > pr.width) left = ev.clientX - pr.left - tip.offsetWidth - 14;
+    tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, ev.clientY - pr.top - tip.offsetHeight - 10) + 'px';
+  });
+  hit.addEventListener('pointerleave', () => { hair.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); tip.style.display = 'none'; });
+}
+
+/* ---------- state & controls ---------- */
+const PARAMS = [
+  { key: 'serial_uplift_at_reference_date', label: 'Serial coding uplift today', min: 1.1, max: 5, step: 0.05, fmt: v => v.toFixed(2) + 'x' },
+  { key: 'excess_uplift_doubling_time', label: 'Doubling time of uplift − 1', min: 1.5, max: 18, step: 0.25, fmt: v => v.toFixed(2) + ' mo' },
+  { key: 'median_to_top_taste_multiplier', label: 'Top vs median researcher value', min: 1.5, max: 12, step: 0.05, fmt: v => v.toFixed(2) + 'x' },
+  { key: 'ai_research_taste_slope', label: 'How quickly AIs improve at research taste', min: 0.5, max: 9, step: 0.1, fmt: v => v.toFixed(1) },
+];
+let META = null, overrides = {}, timer = null, seq = 0;
+const startDate = () => { const p = META.presets.find(p => p.id === $('preset').value).params.present_day; return p + Number($('start').value) / 12; };
+
+function syncLabels() {
+  const g = Number($('gap').value);
+  $('gapVal').textContent = g === 0 ? 'none' : g + ' days';
+  $('startVal').textContent = fmtDate(startDate() + 0.01);
+  for (const p of PARAMS) { const inp = $('p_' + p.key); if (inp) $('v_' + p.key).textContent = p.fmt(Number(inp.value)); }
+}
+function buildParamControls() {
+  const preset = META.presets.find(p => p.id === $('preset').value).params;
+  const host = $('paramControls'); host.textContent = ''; overrides = {};
+  for (const p of PARAMS) {
+    const wrap = h('div', { class: 'control' });
+    const lab = h('label', { for: 'p_' + p.key }, p.label + ' '); lab.append(h('b', { id: 'v_' + p.key }));
+    const val = preset[p.key];
+    const inp = h('input', { id: 'p_' + p.key, type: 'range', min: Math.min(p.min, val), max: Math.max(p.max, val), step: 'any', value: val });
+    inp.addEventListener('input', () => { overrides[p.key] = Number(inp.value); syncLabels(); schedule(); });
+    wrap.append(lab, inp); host.append(wrap);
+  }
+}
+function schedule() { clearTimeout(timer); timer = setTimeout(refresh, 220); }
+const body = () => ({ preset: $('preset').value, overrides, gap_days: Number($('gap').value), gap_start: startDate() });
+async function post(url, payload) {
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j;
+}
+async function refresh() {
+  const my = ++seq; $('results').classList.add('loading'); $('error').style.display = 'none';
+  try {
+    let g = Number($('gap').value); if (g === 1) { $('gap').value = 2; syncLabels(); }
+    const data = await post('/api/compare', body());
+    if (my !== seq) return;
+    render(data);
+    const sw = await post('/api/sweep', body());
+    if (my !== seq) return;
+    renderSweep(sw);
+  } catch (e) { if (my === seq) { $('error').textContent = 'Model run failed: ' + e.message; $('error').style.display = 'block'; } }
+  finally { if (my === seq) $('results').classList.remove('loading'); }
+}
+
+/* ---------- rendering ---------- */
+function render(d) {
+  const b = d.baseline, g = d.gap, gap = d.gap_days;
+  const C1 = 'var(--s1)', C2 = 'var(--s2)';
+  const gapName = gap === 0 ? 'No gap' : gap + '-day gap';
+  // tiles
+  const tiles = $('tiles'); tiles.textContent = '';
+  const tile = (label, value, sub) => { const t = h('div', { class: 'card tile' }); t.append(h('div', { class: 'label' }, label), h('div', { class: 'value' }, value), h('div', { class: 'sub' }, sub)); tiles.append(t); };
+  const dly = (k) => (b.milestones[k] == null || g.milestones[k] == null) ? null : (g.milestones[k] - b.milestones[k]) * 365.25;
+  const dur = (m) => (m.AC == null || m.ASI == null) ? null : m.ASI - m.AC;
+  tile('Superintelligence (ASI) delayed by', fmtDelay(dly('ASI')).replace('+', ''), fmtDate(b.milestones.ASI) + ' → ' + fmtDate(g.milestones.ASI));
+  tile('Automated Coder (AC) delayed by', fmtDelay(dly('AC')).replace('+', ''), fmtDate(b.milestones.AC) + ' → ' + fmtDate(g.milestones.AC));
+  tile('Takeoff length, AC to ASI', fmtDur(dur(g.milestones)), 'was ' + fmtDur(dur(b.milestones)) + ' with no gap');
+  const dA = dly('ASI'); tile('Days of ASI delay per day of gap', (dA == null || gap === 0) ? '–' : (dA / gap).toFixed(1), 'at the settings above');
+  // table
+  const tb = $('msTable'); tb.textContent = '';
+  const head = h('tr'); for (const [t, c] of [['Milestone', ''], ['No gap', 'num'], [gapName, 'num'], ['Delay', 'num'], ['First usable for AI R&D', 'num']]) head.append(h('th', { class: c }, t)); tb.append(head);
+  for (const ms of META.milestones) {
+    const tr = h('tr'); const name = h('td'); name.append(document.createTextNode(ms.id + ' '), h('small', {}, ms.name));
+    const gm = g.milestones[ms.id];
+    tr.append(name, h('td', { class: 'num' }, fmtDay(b.milestones[ms.id])), h('td', { class: 'num' }, fmtDay(gm)), h('td', { class: 'num' }, fmtDelay(dly(ms.id))),
+      h('td', { class: 'num' }, gm == null ? '–' : fmtDay(gm > g.gap_start ? gm + gap / 365.25 : gm)));
+    tb.append(tr);
+  }
+  // charts
+  const ends = [b.milestones.ASI, g.milestones.ASI, b.milestones.AC, g.milestones.AC].filter(v => v != null);
+  const xDomain = [Math.floor((b.present_day - 0.5) * 2) / 2, Math.min(2050, Math.ceil(((ends.length ? Math.max(...ends) : 2038) + 0.4) * 2) / 2)];
+  const charts = $('charts'); charts.textContent = '';
+  const add = (cfg) => { const c = h('div', { class: 'card chart' }); charts.append(c); lineChart(c, { xDomain, ...cfg }); };
+  const two = (key) => [{ name: 'No gap', color: C1, x: b.times, y: b.series[key] }, { name: gapName, color: C2, x: g.times, y: g.series[key] }];
+  const startMarker = gap > 0 ? [{ x: g.gap_start, label: 'rule starts' }] : [];
+  add({ title: 'AI software R&D uplift of the newest model', subtitle: 'How many times faster software research would go with the newest trained model, at present-day resources. Log scale.',
+    series: two('uplift'), log: true, yFmt: v => fmtNum(v) + 'x', tipFmt: v => fmtNum(v) + 'x', markers: startMarker });
+  add({ title: 'Software efficiency growth actually achieved', subtitle: 'Orders of magnitude per year, driven by the models allowed to do research. Log scale.',
+    series: two('software_rate'), log: true, tipFmt: v => fmtNum(v) + ' OOM/yr', markers: startMarker });
+  add({ title: 'Capability: newest model trained vs newest model doing R&D', subtitle: 'Cumulative effective compute, orders of magnitude. The dashed line is the model cleared for research under the rule.',
+    series: [{ name: 'No gap: newest model', color: C1, x: b.times, y: b.series.progress }, { name: gapName + ': newest model', color: C2, x: g.times, y: g.series.progress },
+      { name: gapName + ': model doing R&D', color: C2, dash: '5 5', x: g.times, y: g.series.deployed_progress }], tipFmt: v => v.toFixed(2) + ' OOMs', markers: startMarker });
+  const over = g.series.progress.map((v, i) => (v == null || g.series.deployed_progress[i] == null) ? null : Math.max(0, v - g.series.deployed_progress[i]));
+  add({ title: 'Capability held back by the waiting period', subtitle: 'How far the newest trained model is ahead of the newest one cleared for R&D, in orders of magnitude of effective compute.',
+    series: [{ name: gapName, color: C2, x: g.times, y: over }], yMin: 0, tipFmt: v => v.toFixed(2) + ' OOMs', markers: startMarker });
+}
+
+function renderSweep(sw) {
+  const ids = ['AC', 'SAR', 'TED-AI', 'ASI'], colors = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)'];
+  const xs = sw.rows.map(r => r.gap_days);
+  lineChart($('sweepChart'), { title: 'Delay to each milestone', subtitle: 'Days of delay (vertical) against days of gap (horizontal).',
+    xDomain: [0, 365], xTicks: [0, 60, 90, 180, 270, 365], xFmt: v => v, endLabels: true, yMin: 0,
+    series: ids.map((id, i) => ({ name: id, color: colors[i], points: true, x: [0, ...xs], y: [0, ...sw.rows.map(r => r.delay_days[id])] })),
+    tipX: x => x + '-day gap', tipFmt: v => fmtDelay(v).replace('+', '') });
+  const tb = $('sweepTable'); tb.textContent = '';
+  const head = h('tr'); head.append(h('th', {}, 'Gap')); for (const id of ids) head.append(h('th', { class: 'num' }, id + ' delay')); tb.append(head);
+  for (const r of sw.rows) { const tr = h('tr'); tr.append(h('td', {}, r.gap_days + ' days')); for (const id of ids) tr.append(h('td', { class: 'num' }, fmtDelay(r.delay_days[id]).replace('+', ''))); tb.append(tr); }
+}
+
+const quantile = (arr, q) => { if (!arr.length) return null; const a = [...arr].sort((x, y) => x - y); const p = (a.length - 1) * q, i = Math.floor(p); return a[i] + (a[Math.min(i + 1, a.length - 1)] - a[i]) * (p - i); };
+function renderMC(mc) {
+  const host = $('mc'); host.textContent = '';
+  const names = { daniel: "Daniel's distribution", eli: "Eli's distribution", brendan: "Brendan's distribution" };
+  const whos = Object.keys(mc);
+  if (!whos.length) { host.append(h('p', { class: 'note' }, 'No Monte Carlo results found yet. Run gap_explorer/monte_carlo.py to produce them.')); return; }
+  for (const who of whos) {
+    const d = mc[who], rows = d.rows.filter(r => !r.error), end = d.time_range[1];
+    const inB = (v, b) => v >= b[0] && v < b[1];
+    const pct = (n) => (100 * n / d.screen.n).toFixed(1) + '%';
+    const nNov = d.screen.nov.filter(v => inB(v, d.nov_bin)).length;
+    const nBoth = d.screen.nov.filter((v, k) => inB(v, d.nov_bin) && inB(d.screen.may[k], d.may_bin)).length;
+    const groups = [
+      ['All draws (the August 2026 distributions as published)', rows.filter(r => r.unconditional)],
+      ['Only draws where AI progress is running about 1.7x its 2024 to mid-2025 pace on 1 Nov 2026 (' + pct(nNov) + ' of ' + d.screen.n.toLocaleString() + ' draws)', rows.filter(r => inB(r.nov, d.nov_bin))],
+      ['…and about 1.2x on 1 May 2026 (' + pct(nBoth) + ' of draws)', rows.filter(r => inB(r.nov, d.nov_bin) && inB(r.may, d.may_bin))],
+    ];
+    host.append(h('h3', {}, names[who] || who));
+    for (const [title, grp] of groups) {
+      const card = h('div', { class: 'card tablewrap' }); card.style.marginBottom = '12px';
+      card.append(h('div', { class: 'subtitle' }, title + ' · ' + grp.length + ' paired draws'));
+      if (grp.length < 5) { card.append(h('p', { class: 'note' }, 'Too few draws to summarise.')); host.append(card); continue; }
+      const tb = h('table'); const head = h('tr');
+      for (const [t, c] of [['Milestone', ''], ['Median date, no gap', 'num'], ...d.gaps_days.map(g => [g + '-day gap: median delay (10th–90th pct)', 'num'])]) head.append(h('th', { class: c }, t));
+      tb.append(head);
+      for (const id of ['AC', 'SAR', 'TED-AI', 'ASI']) {
+        const tr = h('tr'); tr.append(h('td', {}, id));
+        const v = quantile(grp.map(r => r.arms['0'][id] == null ? Infinity : r.arms['0'][id]), 0.5);
+        tr.append(h('td', { class: 'num' }, isFinite(v) ? fmtDate(v) : 'after ' + end));
+        for (const g of d.gaps_days) {
+          const diffs = grp.filter(r => r.arms['0'][id] != null && r.arms[String(g)][id] != null).map(r => (r.arms[String(g)][id] - r.arms['0'][id]) * 365.25);
+          const f = (q) => fmtDelay(quantile(diffs, q)).replace('+', '');
+          tr.append(h('td', { class: 'num' }, f(0.5) + ' (' + f(0.1) + ' – ' + f(0.9) + ')'));
+        }
+        tb.append(tr);
+      }
+      card.append(tb); host.append(card);
+    }
+  }
+}
+
+(async function init() {
+  META = await (await fetch('/api/presets')).json();
+  for (const p of META.presets) $('preset').append(h('option', { value: p.id }, p.label));
+  for (const d of [0, 14, 60, 90, 270]) { const bt = h('button', {}, d === 0 ? 'none' : d + ' days'); bt.addEventListener('click', () => { $('gap').value = d; syncLabels(); schedule(); }); $('gapChips').append(bt); }
+  document.querySelectorAll('[data-start]').forEach(bt => bt.addEventListener('click', () => { $('start').value = bt.dataset.start; syncLabels(); schedule(); }));
+  $('gap').addEventListener('input', () => { syncLabels(); schedule(); });
+  $('start').addEventListener('input', () => { syncLabels(); schedule(); });
+  $('preset').addEventListener('change', () => { buildParamControls(); syncLabels(); schedule(); });
+  buildParamControls(); syncLabels(); refresh();
+  try { renderMC(await (await fetch('/api/monte-carlo')).json()); } catch (e) {}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+
+=== Daniel median: no-rule AC 2027.79  SAR 2028.38  TED-AI 2028.65  ASI 2028.93
+  [14-day gap]
+    as specified (all R&D, from 1 Dec 2026, airtight)          AC      4  SAR     15  TED     27  ASI     45
+    starts 1 Jul 2027                                          AC      1  SAR     14  TED     25  ASI     44
+    starts 1 Jan 2028                                          AC      0  SAR      8  TED     21  ASI     41
+    starts when AC is reached                                  AC     -0  SAR     11  TED     24  ASI     43
+    starts when SAR is reached                                 AC      0  SAR      0  TED     11  ASI     33
+    only coding is held back                                   AC      3  SAR      8  TED     11  ASI     13
+    only research taste is held back                           AC      0  SAR      8  TED     17  ASI     33
+    5% of research uses the newest model anyway                AC      3  SAR     14  TED     25  ASI     43
+    20% of research uses the newest model anyway               AC      3  SAR     12  TED     21  ASI     36
+    50% of research uses the newest model anyway               AC      2  SAR      7  TED     13  ASI     22
+    models released every 1 mo (vs same cadence, no gap)       AC      3  SAR     13  TED     24  ASI     40
+    models released every 3 mo (vs same cadence, no gap)       AC      3  SAR     11  TED     19  ASI     28
+    models released every 6 mo (vs same cadence, no gap)       AC      2  SAR     10  TED     14  ASI     19
+  [90-day gap]
+    as specified (all R&D, from 1 Dec 2026, airtight)          AC     17  SAR     77  TED    134  ASI    228
+    starts 1 Jul 2027                                          AC      4  SAR     67  TED    125  ASI    220
+    starts 1 Jan 2028                                          AC      0  SAR     35  TED     98  ASI    196
+    starts when AC is reached                                  AC     -0  SAR     53  TED    113  ASI    209
+    starts when SAR is reached                                 AC      0  SAR      0  TED     45  ASI    150
+    only coding is held back                                   AC     16  SAR     43  TED     60  ASI     78
+    only research taste is held back                           AC      2  SAR     36  TED     81  ASI    163
+    5% of research uses the newest model anyway                AC     16  SAR     73  TED    125  ASI    211
+    20% of research uses the newest model anyway               AC     13  SAR     59  TED    100  ASI    164
+    50% of research uses the newest model anyway               AC      8  SAR     35  TED     57  ASI     88
+    models released every 1 mo (vs same cadence, no gap)       AC     15  SAR     71  TED    123  ASI    210
+    models released every 3 mo (vs same cadence, no gap)       AC     12  SAR     63  TED    111  ASI    187
+    models released every 6 mo (vs same cadence, no gap)       AC      9  SAR     58  TED     93  ASI    138
+  [Ramping gap]
+    14 days rising to 90 over 2027                             AC     12  SAR     73  TED    130  ASI    224
+    14 days rising to 270 over 2027-28                         AC     16  SAR    127  TED    271  ASI    488
+  [Release cadence alone]
+    models released every 1 mo, no gap                         AC      4  SAR     16  TED     28  ASI     47
+    models released every 3 mo, no gap                         AC     10  SAR     42  TED     70  ASI    120
+    models released every 6 mo, no gap                         AC     17  SAR     71  TED    128  ASI    213
+  [Adjacent proposals]
+    270-day gap ("trained at least 9 months ago")              AC     29  SAR    169  TED    304  ASI    517
+    R&D compute halved from 1 Dec 2026                         AC     43  SAR     84  TED    100  ASI    117
+    R&D compute cut 10x from 1 Dec 2026                        AC    153  SAR    311  TED    383  ASI    458
+    R&D and training compute halved                            AC    119  SAR    166  TED    184  ASI    208
+    R&D and training compute cut 10x                           AC    500  SAR    693  TED    785  ASI    882
+    no model above AC level may do R&D                         AC      0  SAR     91  TED    394  ASI   1615
+
+=== Eli median: no-rule AC 2028.41  SAR 2029.03  TED-AI 2029.58  ASI 2030.29
+  [14-day gap]
+    as specified (all R&D, from 1 Dec 2026, airtight)          AC      5  SAR     17  TED     35  ASI     46
+    starts 1 Jul 2027                                          AC      4  SAR     16  TED     34  ASI     46
+    starts 1 Jan 2028                                          AC      3  SAR     15  TED     33  ASI     45
+    starts when AC is reached                                  AC      0  SAR     11  TED     31  ASI     43
+    starts when SAR is reached                                 AC      0  SAR      0  TED     19  ASI     34
+    only coding is held back                                   AC      4  SAR      9  TED     14  ASI     13
+    only research taste is held back                           AC      1  SAR      8  TED     22  ASI     34
+    5% of research uses the newest model anyway                AC      5  SAR     16  TED     33  ASI     44
+    20% of research uses the newest model anyway               AC      4  SAR     13  TED     28  ASI     37
+    50% of research uses the newest model anyway               AC      3  SAR      8  TED     17  ASI     23
+    models released every 1 mo (vs same cadence, no gap)       AC      5  SAR     16  TED     32  ASI     43
+    models released every 3 mo (vs same cadence, no gap)       AC      4  SAR     13  TED     27  ASI     36
+    models released every 6 mo (vs same cadence, no gap)       AC      3  SAR     12  TED     19  ASI     25
+  [90-day gap]
+    as specified (all R&D, from 1 Dec 2026, airtight)          AC     27  SAR     91  TED    186  ASI    256
+    starts 1 Jul 2027                                          AC     21  SAR     87  TED    182  ASI    253
+    starts 1 Jan 2028                                          AC     10  SAR     79  TED    176  ASI    248
+    starts when AC is reached                                  AC      0  SAR     56  TED    157  ASI    233
+    starts when SAR is reached                                 AC      0  SAR      0  TED     92  ASI    181
+    only coding is held back                                   AC     22  SAR     53  TED     83  ASI     82
+    only research taste is held back                           AC      5  SAR     40  TED    114  ASI    189
+    5% of research uses the newest model anyway                AC     25  SAR     86  TED    174  ASI    241
+    20% of research uses the newest model anyway               AC     21  SAR     70  TED    142  ASI    196
+    50% of research uses the newest model anyway               AC     13  SAR     41  TED     82  ASI    115
+    models released every 1 mo (vs same cadence, no gap)       AC     25  SAR     86  TED    174  ASI    243
+    models released every 3 mo (vs same cadence, no gap)       AC     21  SAR     78  TED    159  ASI    223
+    models released every 6 mo (vs same cadence, no gap)       AC     16  SAR     72  TED    131  ASI    174
+  [Ramping gap]
+    14 days rising to 90 over 2027                             AC     24  SAR     89  TED    184  ASI    255
+    14 days rising to 270 over 2027-28                         AC     37  SAR    199  TED    425  ASI    612
+  [Release cadence alone]
+    models released every 1 mo, no gap                         AC      6  SAR     18  TED     37  ASI     49
+    models released every 3 mo, no gap                         AC     15  SAR     48  TED     97  ASI    135
+    models released every 6 mo, no gap                         AC     27  SAR     80  TED    174  ASI    254
+  [Adjacent proposals]
+    270-day gap ("trained at least 9 months ago")              AC     55  SAR    215  TED    439  ASI    623
+    R&D compute halved from 1 Dec 2026                         AC     70  SAR    109  TED    148  ASI    189
+    R&D compute cut 10x from 1 Dec 2026                        AC    254  SAR    423  TED    568  ASI    712
+    R&D and training compute halved                            AC    157  SAR    207  TED    257  ASI    311
+    R&D and training compute cut 10x                           AC    652  SAR    868  TED   1049  ASI   1231
+    no model above AC level may do R&D                         AC      0  SAR    106  TED    944  ASI   3036
+
+=== Q3.5 example: no-rule AC 2026.90  SAR 2027.28  TED-AI 2027.44  ASI 2027.50
+  [14-day gap]
+    as specified (all R&D, from 1 Dec 2026, airtight)          AC      0  SAR     12  TED     34  ASI     53
+    starts 1 Jul 2027                                          AC      0  SAR      0  TED      0  ASI      0
+    starts 1 Jan 2028                                          AC      0  SAR      0  TED      0  ASI      0
+    starts when SAR is reached                                 AC      0  SAR      0  TED     20  ASI     39
+    only coding is held back                                   AC      0  SAR      5  TED     14  ASI     20
+    only research taste is held back                           AC      0  SAR      7  TED     22  ASI     36
+    5% of research uses the newest model anyway                AC      0  SAR     12  TED     32  ASI     50
+    20% of research uses the newest model anyway               AC      0  SAR     10  TED     27  ASI     41
+    50% of research uses the newest model anyway               AC      0  SAR      6  TED     16  ASI     24
+    models released every 1 mo (vs same cadence, no gap)       AC      0  SAR     10  TED     28  ASI     36
+    models released every 3 mo (vs same cadence, no gap)       AC      0  SAR      6  TED     16  ASI     29
+    models released every 6 mo (vs same cadence, no gap)       AC      0  SAR      5  TED      9  ASI     17
+  [90-day gap]
+    as specified (all R&D, from 1 Dec 2026, airtight)          AC      0  SAR     52  TED    146  ASI    222
+    starts 1 Jul 2027                                          AC      0  SAR      0  TED      0  ASI      0
+    starts 1 Jan 2028                                          AC      0  SAR      0  TED      0  ASI      0
+    starts when SAR is reached                                 AC      0  SAR      0  TED     73  ASI    150
+    only coding is held back                                   AC      0  SAR     22  TED     59  ASI     83
+    only research taste is held back                           AC      0  SAR     29  TED     92  ASI    150
+    5% of research uses the newest model anyway                AC      0  SAR     48  TED    133  ASI    197
+    20% of research uses the newest model anyway               AC      0  SAR     38  TED     99  ASI    135
+    50% of research uses the newest model anyway               AC      0  SAR     21  TED     50  ASI     62
+    models released every 1 mo (vs same cadence, no gap)       AC      0  SAR     44  TED    127  ASI    192
+    models released every 3 mo (vs same cadence, no gap)       AC      0  SAR     35  TED    101  ASI    148
+    models released every 6 mo (vs same cadence, no gap)       AC      0  SAR      6  TED     58  ASI    117
+  [Ramping gap]
+    14 days rising to 90 over 2027                             AC      0  SAR     26  TED     99  ASI    177
+    14 days rising to 270 over 2027-28                         AC      0  SAR     35  TED    145  ASI    276
+  [Release cadence alone]
+    models released every 1 mo, no gap                         AC      0  SAR     13  TED     34  ASI     55
+    models released every 3 mo, no gap                         AC      0  SAR     31  TED     89  ASI    137
+    models released every 6 mo, no gap                         AC      0  SAR     63  TED    162  ASI    196
+  [Adjacent proposals]
+    270-day gap ("trained at least 9 months ago")              AC      0  SAR     69  TED    293  ASI    462
+    R&D compute halved from 1 Dec 2026                         AC      0  SAR     20  TED     31  ASI     34
+    R&D compute cut 10x from 1 Dec 2026                        AC      0  SAR     74  TED    118  ASI    131
+    R&D and training compute halved                            AC      0  SAR     52  TED     66  ASI     70
+    R&D and training compute cut 10x                           AC      0  SAR    233  TED    285  ASI    299
+    no model above AC level may do R&D                         AC      0  SAR     72  TED    489  ASI   1488

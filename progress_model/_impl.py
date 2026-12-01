@@ -71,6 +71,7 @@ from .integration import (
     compute_initial_conditions,
     setup_model,
     integrate_progress,
+    integrate_progress_with_deployment_lag,
     integrate_progress_human_only,
 )
 from .metrics_computation import compute_metrics_loop
@@ -217,6 +218,27 @@ class ProgressModel:
         logger.info(f"  Inference compute: {freeze_inference_compute:.6f}")
         logger.info(f"  Training compute: {freeze_training_compute:.6f} (frozen)")
         logger.info(f"  Inserted freeze point at time {freeze_time_after:.6f}")
+
+    def _integrate_with_optional_deployment_lag(self, time_range, initial_progress, initial_research_stock_val):
+        """Run the main integration, with the R&D deployment gap if one is set.
+
+        Sets self._deployed_progress_values: logE of the newest model usable for
+        AI R&D at each output time, or None when there is no gap (in which case
+        the original integrator runs untouched).
+        """
+        from .integration import DeploymentPolicy
+        if DeploymentPolicy(self.params).active:
+            times, progress_values, research_stock_values, deployed = integrate_progress_with_deployment_lag(
+                time_range, initial_progress, initial_research_stock_val, self.data, self.params)
+            self._deployed_progress_values = deployed
+            return times, progress_values, research_stock_values
+        self._deployed_progress_values = None
+        if getattr(cfg, 'PRECISE_NO_GAP_INTEGRATOR', False):
+            # Same stepper and tolerances as the gap runs, for like-for-like comparisons.
+            times, progress_values, research_stock_values, _ = integrate_progress_with_deployment_lag(
+                time_range, initial_progress, initial_research_stock_val, self.data, self.params)
+            return times, progress_values, research_stock_values
+        return integrate_progress(time_range, initial_progress, initial_research_stock_val, self.data, self.params)
 
     def find_sos_milestone_time(
         self,
@@ -696,7 +718,19 @@ class ProgressModel:
         logger.info(f"Automation anchors: {self.params.automation_anchors}")
         self.params.automation_model = AutomationModel(self.params)
 
-    def _convert_anchor_year_slopes(self, anchor_progress_rate):
+    def _taste_slope_progress_rate(self, mapping_times, mapping_progress_rates, anchor_progress_rate):
+        """Progress rate (OOMs/yr) used to convert the taste slope out of SDs per
+        progress-year. Normally the present-day rate. With taste_slope_reference_date
+        set (the website's Q3.5 edition uses 2025.5, i.e. "SDs per 2025-year") it is
+        the anchoring mapping's rate at that date instead."""
+        ref = getattr(self.params, 'taste_slope_reference_date', None)
+        if ref is None or mapping_times is None or mapping_progress_rates is None:
+            return anchor_progress_rate
+        rate = float(np.interp(float(ref), np.asarray(mapping_times, dtype=float),
+                               np.asarray(mapping_progress_rates, dtype=float)))
+        return rate if np.isfinite(rate) and rate > 0 else anchor_progress_rate
+
+    def _convert_anchor_year_slopes(self, anchor_progress_rate, mapping_times=None, mapping_progress_rates=None):
         """Per-anchor-year -> per-progress-unit for the taste and automation-efficiency
         slopes. Idempotent by form: always converts from the captured originals, so the
         correction pass can re-derive without compounding the division."""
@@ -706,7 +740,8 @@ class ProgressModel:
             return
         if self.params.taste_schedule_type == "SDs per progress-year":
             self.params.ai_research_taste_slope = (
-                float(self._original_taste_slope) / anchor_progress_rate)
+                float(self._original_taste_slope) / self._taste_slope_progress_rate(
+                    mapping_times, mapping_progress_rates, anchor_progress_rate))
         self.params.coding_automation_efficiency_slope = (
             float(self._original_automation_efficiency_slope) / anchor_progress_rate)
 
@@ -815,7 +850,7 @@ class ProgressModel:
                                          mapping_progress_rates=rates)
         self._compute_ac_anchor(corrected['times'], corrected['progress'], rate,
                                 mapping_progress_rates=rates)
-        self._convert_anchor_year_slopes(rate)
+        self._convert_anchor_year_slopes(rate, corrected['times'], rates)
         self._derive_automation_schedule(
             corrected['times'], corrected['progress'], rates, rate,
             float(np.interp(float(self.params.present_day), corrected['times'], corrected['progress'])),
@@ -1394,7 +1429,8 @@ class ProgressModel:
                     # Convert from SDs/progress-year to SDs/progress-unit by multiplying by (1 year / anchor_progress_rate progress-units)
                     # which simplifies to dividing by anchor_progress_rate
                     original_slope = float(self._original_taste_slope)
-                    converted_slope = original_slope / anchor_progress_rate
+                    converted_slope = original_slope / self._taste_slope_progress_rate(
+                        _mapping_times, _mapping_progress_rates, anchor_progress_rate)
                     logger.info(f"Converting taste slope from {original_slope:.6f} SDs/progress-year to {converted_slope:.6f} SDs/progress-unit (anchor rate: {anchor_progress_rate:.6f})")
                     self.params.ai_research_taste_slope = converted_slope
                 else:
@@ -1481,7 +1517,7 @@ class ProgressModel:
         # With just time -> effective compute and research stock, you can compute all the other metrics.
         _t_integrate_start = time.perf_counter()
         _c_integrate_start = time.process_time()
-        times, progress_values, research_stock_values = integrate_progress(time_range, initial_progress, initial_research_stock_val, self.data, self.params)
+        times, progress_values, research_stock_values = self._integrate_with_optional_deployment_lag(time_range, initial_progress, initial_research_stock_val)
         _dt_integrate = time.perf_counter() - _t_integrate_start
         _dt_integrate_cpu = time.process_time() - _c_integrate_start
         _timing_wall['integrate_progress'] = _dt_integrate
@@ -1508,7 +1544,7 @@ class ProgressModel:
                 }
                 logger.info(f"SIE mode freeze time ({sos_milestone}): {full_automation_time}")
                 self.freeze_time_series_at_time(full_automation_time)
-                times, progress_values, research_stock_values = integrate_progress(time_range, initial_progress, initial_research_stock_val, self.data, self.params)
+                times, progress_values, research_stock_values = self._integrate_with_optional_deployment_lag(time_range, initial_progress, initial_research_stock_val)
                 takeoff_start_research_stock = _log_interp(full_automation_time, times, research_stock_values)
                 self.human_only_results['takeoff_start_stats'] = takeoff_start_human_only_stats
             else:
@@ -1602,6 +1638,8 @@ class ProgressModel:
             takeoff_start_human_only_stats=takeoff_start_human_only_stats,
             RS_0=initial_research_stock_val,
             extra_observables=self.extra_observables(),
+            deployed_progress_values=self._deployed_progress_values,
+            deployed_scope=getattr(self.params, 'rnd_deployment_lag_scope', 'all'),
         )
 
         # Extract metrics from the returned dictionary
@@ -1889,6 +1927,12 @@ class ProgressModel:
             'automation_fraction': automation_fractions,
             'ai_research_taste': ai_research_tastes,
             'ai_research_taste_sd': ai_research_taste_sds,
+            # R&D deployment gap outputs (equal to the frontier series when there is no gap)
+            'deployed_progress': metrics['deployed_progress'],
+            'deployed_ai_research_taste_sd': metrics['deployed_ai_research_taste_sds'],
+            'frontier_automation_fraction': metrics['frontier_automation_fractions'],
+            'rnd_deployment_lag_years': float(getattr(self.params, 'rnd_deployment_lag_years', 0.0) or 0.0),
+            'rnd_deployment_lag_start': float(self.params.present_day if getattr(self.params, 'rnd_deployment_lag_start', None) is None else self.params.rnd_deployment_lag_start),
             'ai_research_taste_quantile': ai_research_taste_quantiles,
             'aggregate_research_taste': aggregate_research_tastes,
             'progress_rates': progress_rates,   # d(progress)/dt (true), OOMs/yr

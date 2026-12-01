@@ -112,6 +112,8 @@ def compute_metrics_loop(
     takeoff_start_human_only_stats: Optional[Dict[str, float]],
     RS_0: float = None,
     extra_observables: Optional[List[Any]] = None,
+    deployed_progress_values: Optional[np.ndarray] = None,
+    deployed_scope: str = 'all',
 ) -> Tuple[Dict[str, List[float]], Dict[str, float], Dict[str, float]]:
     """
     Compute comprehensive metrics for each time point in the trajectory using vectorized operations.
@@ -137,6 +139,15 @@ def compute_metrics_loop(
         extra_observables: Optional list of ac_anchor.FittedObservable; each is
             evaluated on progress_values and stored under its metric_key
             (this is how capability_ecis is computed, via the ECI trend)
+        deployed_progress_values: logE of the newest model usable for AI R&D at each
+            time (R&D deployment gap). None => the frontier, i.e. no gap. With a gap,
+            REALIZED quantities (automation fraction in use, coding labor, aggregate
+            taste, research effort, software rate, realized multipliers) are computed
+            from the deployed model, because that is the model doing the work.
+            CAPABILITY measures of the newest trained model (AI taste and its SD,
+            horizon/ECI/revenue, every *_ref_present_day multiplier, and therefore
+            every milestone) stay on the frontier, so milestone dates keep their
+            original meaning: the date a model with that capability exists.
 
     Returns:
         Tuple of (metrics_dict, profile_times_dict, timing_meta_dict)
@@ -175,7 +186,15 @@ def compute_metrics_loop(
 
     # ========== STEP 2: Compute automation fraction ==========
     _t0 = time.perf_counter()
-    automation_fraction = params.automation_model.get_automation_fraction(progress_values)
+    has_gap = deployed_progress_values is not None
+    rnd_progress_values = np.asarray(deployed_progress_values, dtype=float) if has_gap else progress_values
+    # A rule scoped to one skill holds back only that skill's realized quantities.
+    # (Leakage is not reflected in the realized series below; the trajectory itself is.)
+    coding_rnd_progress_values = rnd_progress_values if deployed_scope in ('all', 'coding') else progress_values
+    taste_rnd_progress_values = rnd_progress_values if deployed_scope in ('all', 'taste') else progress_values
+    frontier_automation_fraction = params.automation_model.get_automation_fraction(progress_values)
+    automation_fraction = (params.automation_model.get_automation_fraction(coding_rnd_progress_values)
+                           if has_gap else frontier_automation_fraction)
     _dt_automation = time.perf_counter() - _t0
 
     # ========== STEP 3: Compute research taste ==========
@@ -201,7 +220,17 @@ def compute_metrics_loop(
     _dt_taste_get_quantile = time.perf_counter() - _t0
 
     _t0 = time.perf_counter()
-    aggregate_research_taste = compute_aggregate_research_taste(ai_research_taste, params.taste_distribution)
+    # Frontier model's aggregate taste: used for the *_ref_present_day capability metrics.
+    frontier_aggregate_research_taste = compute_aggregate_research_taste(ai_research_taste, params.taste_distribution)
+    if has_gap:
+        # Realized: the taste floor comes from the model actually deployed for R&D.
+        deployed_ai_research_taste = compute_ai_research_taste(taste_rnd_progress_values, params)
+        deployed_ai_research_taste_sd = taste_distribution.get_sd_of_taste(deployed_ai_research_taste)
+        deployed_ai_research_taste_sd = np.where(np.isfinite(deployed_ai_research_taste_sd), deployed_ai_research_taste_sd, 0.0)
+        aggregate_research_taste = compute_aggregate_research_taste(deployed_ai_research_taste, params.taste_distribution)
+    else:
+        deployed_ai_research_taste_sd = ai_research_taste_sd
+        aggregate_research_taste = frontier_aggregate_research_taste
     _dt_taste_aggregate = time.perf_counter() - _t0
 
     _dt_taste = time.perf_counter() - _t_taste_start
@@ -212,11 +241,14 @@ def compute_metrics_loop(
     if getattr(params, 'coding_labor_mode', 'simple_ces') == 'optimal_ces':
         H = L_HUMAN.astype(np.float64)
         C = inference_H100e.astype(np.float64)
-        lnE = (np.log(cfg.BASE_FOR_SOFTWARE_LOM) * progress_values).astype(np.float64)
+        lnE_frontier = (np.log(cfg.BASE_FOR_SOFTWARE_LOM) * progress_values).astype(np.float64)
+        # Realized coding labor uses the deployed model; capability metrics use the frontier.
+        lnE_realized = (np.log(cfg.BASE_FOR_SOFTWARE_LOM) * coding_rnd_progress_values).astype(np.float64)
+        lnE = lnE_frontier
 
         try:
             automation_model = params.automation_model
-            L_opt = automation_model.coding_labor_optimal_ces(H, C, lnE, params)
+            L_opt = automation_model.coding_labor_optimal_ces(H, C, lnE_realized, params)
             L_opt_present_resources = automation_model.coding_labor_optimal_ces(
                 present_day_human_labor, present_day_inference_compute, lnE, params
             )
@@ -259,7 +291,7 @@ def compute_metrics_loop(
 
         # Compute with present resources
         serial_coding_labor_with_present_resources = compute_coding_labor_deprecated(
-            automation_fraction, np.full_like(inference_H100e, present_day_inference_compute),
+            frontier_automation_fraction, np.full_like(inference_H100e, present_day_inference_compute),
             np.full_like(L_HUMAN, present_day_human_labor),
             params.rho_coding_labor, params.parallel_penalty, params.coding_labor_normalization
         )
@@ -270,7 +302,7 @@ def compute_metrics_loop(
 
         if takeoff_start_human_only_stats is not None:
             serial_coding_labor_takeoff_start = compute_coding_labor_deprecated(
-                automation_fraction,
+                frontier_automation_fraction,
                 np.full_like(inference_H100e, takeoff_start_human_only_stats['inference_H100e']),
                 np.full_like(L_HUMAN, takeoff_start_human_only_stats['human_labor']),
                 params.rho_coding_labor, params.parallel_penalty, params.coding_labor_normalization
@@ -297,7 +329,7 @@ def compute_metrics_loop(
         np.full(n_points, present_day_experiment_compute),
         serial_coding_labor_with_present_resources,
         params.alpha_experiment_capacity, params.rho_experiment_capacity,
-        params.experiment_compute_exponent, aggregate_research_taste
+        params.experiment_compute_exponent, frontier_aggregate_research_taste
     )
 
     if takeoff_start_human_only_stats is not None:
@@ -305,7 +337,7 @@ def compute_metrics_loop(
             np.full(n_points, takeoff_start_human_only_stats['experiment_H100e']),
             serial_coding_labor_takeoff_start,
             params.alpha_experiment_capacity, params.rho_experiment_capacity,
-            params.experiment_compute_exponent, aggregate_research_taste
+            params.experiment_compute_exponent, frontier_aggregate_research_taste
         )
     _dt_research_effort = time.perf_counter() - _t0
 
@@ -465,7 +497,7 @@ def compute_metrics_loop(
     # ========== STEP 12: Compute AI-only coding labor ==========
     _t0 = time.perf_counter()
     # lnE = ln(10) * logE (convert log10 to natural log for CES functions)
-    lnE_for_ai = np.log(cfg.BASE_FOR_SOFTWARE_LOM) * progress_values
+    lnE_for_ai = np.log(cfg.BASE_FOR_SOFTWARE_LOM) * coding_rnd_progress_values
     ai_only_coding_labor = params.automation_model.compute_ai_only_coding_labor(
         inference_H100e, lnE_for_ai, params, automation_fraction
     )
@@ -649,6 +681,12 @@ def compute_metrics_loop(
         'exp_cap_mult_with_infinite_compute': exp_cap_mult_with_infinite_compute.tolist(),
         'ai_only_coding_labors': ai_only_coding_labor.tolist(),
         'optimal_training_run_length': optimal_training_run_length.tolist(),
+        # R&D deployment gap: the model doing the research vs the newest one trained.
+        # Without a gap these equal 'effective_compute' (pre-rebase), the taste SDs
+        # and the automation fractions above.
+        'deployed_progress': np.asarray(rnd_progress_values, dtype=float).tolist(),
+        'deployed_ai_research_taste_sds': deployed_ai_research_taste_sd.tolist(),
+        'frontier_automation_fractions': frontier_automation_fraction.tolist(),
     }
 
     # Extra fitted observables (the ECI capability trend, plus e.g. predicted

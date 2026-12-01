@@ -1,0 +1,273 @@
+<title>R&D Deployment Gap Analysis</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: a single reading column (memo), with charts and tables allowed to run slightly wider. */
+:root {
+  --bg: #f7f8f9; --surface: #ffffff; --fg: #14181d; --fg-2: #4a535e; --muted: #7d8690;
+  --rule: #dfe3e8; --axis: #b9c0c8; --accent: #2a78d6; --accent-2: #eb6834; --accent-3: #1baf7a;
+  --wash: #eef3fa;
+  --font-body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Space Grotesk", Inter, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1215; --surface: #171b20; --fg: #eceff2; --fg-2: #b6bec7; --muted: #8a939d;
+  --rule: #2a3037; --axis: #3a424b; --accent: #3987e5; --accent-2: #d95926; --accent-3: #199e70;
+  --wash: #1b2430; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1215; --surface: #171b20; --fg: #eceff2; --fg-2: #b6bec7; --muted: #8a939d;
+  --rule: #2a3037; --axis: #3a424b; --accent: #3987e5; --accent-2: #d95926; --accent-3: #199e70;
+  --wash: #1b2430; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 16px/1.6 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 72px; }
+main { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+h1 { font: 600 30px/1.2 var(--font-head); letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+h2 { font: 600 20px/1.3 var(--font-head); margin: 22px 0 0; text-wrap: balance; }
+p { margin: 0; max-width: 68ch; }
+.meta { color: var(--fg-2); font-size: 14px; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 68ch; }
+.summary { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 20px; }
+.summary ol { gap: 10px; }
+.eq { background: var(--wash); border-radius: 6px; padding: 12px 14px; font: 14px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-x: auto; white-space: pre; }
+figure { margin: 6px 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 16px; min-width: 0; }
+figcaption { font-size: 13.5px; color: var(--fg-2); margin-top: 10px; max-width: 72ch; }
+.fig-title { font: 600 15px/1.35 var(--font-head); margin: 0 0 2px; }
+.fig-sub { font-size: 13px; color: var(--fg-2); margin: 0 0 8px; }
+.plot { position: relative; }
+.plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.plot text { font: 11.5px var(--font-body); fill: var(--muted); font-variant-numeric: tabular-nums; }
+.plot text.lab { fill: var(--fg-2); }
+.plot text.val { fill: var(--fg); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--fg-2); margin-bottom: 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.14); padding: 6px 9px; font-size: 12.5px; white-space: nowrap; z-index: 2; }
+.tip b { font-variant-numeric: tabular-nums; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; font-size: 12.5px; color: var(--fg-2); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td small, .range { color: var(--muted); font-size: 12.5px; }
+tr.group td { font-weight: 600; font-size: 12.5px; color: var(--fg-2); letter-spacing: .04em; text-transform: uppercase; padding-top: 14px; border-bottom-color: var(--axis); }
+.seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 6px; overflow: hidden; margin-bottom: 10px; flex-wrap: wrap; }
+.seg button { font: 13px var(--font-body); padding: 5px 12px; background: transparent; color: var(--fg-2); border: 0; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--wash); padding: 1px 5px; border-radius: 4px; }
+.note { font-size: 14px; color: var(--fg-2); }
+</style>
+
+<main>
+  <h1>A mandatory gap before new models do AI R&amp;D: what the AI Futures Model says</h1>
+  <p class="meta">30 November 2026 · AI Futures Model, August 2026 version, with one added policy lever · all delays are relative to the same model run with no rule</p>
+
+  <div class="summary">
+    <ol>
+      <li><strong>The delay is real but modest for short gaps.</strong> A 14-day gap delays superintelligence (ASI) by about a month; a 90-day gap by about five months. These are medians over the authors' parameter distributions, and they barely change when the distributions are conditioned on METR's estimate that AI is already speeding progress up about 1.7x.</li>
+      <li><strong>It slows takeoff, not its onset.</strong> The date of the first Automated Coder moves by days. Delay builds up afterwards, at roughly one gap for every 10x that AI R&amp;D uplift grows.</li>
+      <li><strong>It caps the loop but never stops it.</strong> With a gap in force, uplift can grow by at most a few e-foldings per gap length, however fast it would otherwise go.</li>
+      <li><strong>A standing delay erodes.</strong> Compute and staff keep arriving on the calendar, which halves an existing delay every 8 to 17 months. So what matters is the gap in force during the fast part of takeoff. Starting the rule late, or starting small and ratcheting up, loses little.</li>
+      <li><strong>Relative to neighbours:</strong> cutting R&amp;D compute delays the onset and fades in a fast takeoff, the opposite profile. A ceiling on which models may do R&amp;D at all is several times stronger than even a nine-month gap.</li>
+    </ol>
+  </div>
+
+  <h2>The rule that was modelled</h2>
+  <p>After a start date, a model that finishes training at time <em>t</em> may not contribute to AI R&amp;D until <em>t</em> plus the gap. Training is never paused and keeps absorbing every software improvement found so far. This follows the waiting-period proposals of Amodei, Hubinger and Wang, with Anthropic's 14 days and the proposed 60 to 90 days as the cases of interest.</p>
+  <p>In the AI Futures Model, AI capability enters research in three places: how much coding is automated, how efficiently, and how good the AI's research taste is. The modification makes all three read the capability of the newest model that has cleared the gap, instead of the newest model trained. The rule starts on 1 December 2026 unless stated. Milestone dates keep the model's own meaning: the date a model of that capability has been trained.</p>
+  <p class="note">Milestones: AC is an Automated Coder, SAR a Superhuman AI Researcher, TED-AI is Top-Expert-Dominating AI, ASI is superintelligence. "Uplift" is the model's AI software R&amp;D uplift: how many times faster software research goes with a given AI than with none.</p>
+
+  <h2>How much delay</h2>
+  <div class="tablewrap"><table id="mcTable"></table></div>
+  <p class="note">Paired Monte Carlo: each sampled parameter set is run with and without the gap, so the delay is measured draw by draw. "Conditioned" keeps only draws where progress on 1 Nov 2026 is running about 1.7x its 2024 to mid-2025 pace and about 1.2x on 1 May 2026, which is how the authors' Q3.5 update conditions the model. That conditioning reproduces their published SAR medians.</p>
+  <figure>
+    <p class="fig-title">Delay to ASI grows less than proportionally with the gap</p>
+    <p class="fig-sub">Days of delay to ASI against days of gap, three single parameter sets</p>
+    <div class="legend" id="sweepLegend"></div>
+    <div class="plot" id="sweepChart"></div>
+    <figcaption>On Daniel's median parameters: 14 days gives 45 days of delay, 90 days gives 228, 270 days gives 517. The "trained at least nine months ago" version costs about a year and a half, not the 2.4 years that scaling up the 14-day figure would suggest.</figcaption>
+  </figure>
+
+  <h2>Why the delay is what it is</h2>
+  <p>Research is always done by a model one gap old. If uplift is currently growing by a factor of <em>e</em> every <em>T</em> days, a gap of <em>g</em> days makes research run at <em>e</em><sup>−g/T</sup> of full speed. On Daniel's median parameters <em>T</em> is about 235 days at AC, 72 at SAR and 33 at ASI, so a 14-day gap costs 6%, 18% and 35% of research speed at those points.</p>
+  <p>If that were the whole story, the losses would add up to exactly one gap per e-folding of uplift, which is 2.3 gaps per 10x. That is the right answer for a pure software feedback loop with nothing else going on. Four things in the model pull the answer down to under half of it:</p>
+  <figure>
+    <p class="fig-title">From the naive estimate to the model's answer</p>
+    <p class="fig-sub">Delay to ASI in days, 14-day gap, Daniel's median parameters. Each bar adds one ingredient to the one above.</p>
+    <div class="plot" id="decompChart"></div>
+    <figcaption>The last ingredient reflects the August 2026 change to the model: capability is cumulative effective compute, standing in for training runs, so a research shortfall reaches the frontier model only gradually.</figcaption>
+  </figure>
+  <p>Those ingredients can be written as a three-line model driven only by quantities from the no-rule run. Let θ(t) be the no-rule date whose research stock the delayed world has reached at time t:</p>
+  <div class="eq">dθ/dt = exp( a·(t − θ)  +  L(p(t − gap))  −  L(p₀(θ)) )
+EC(t)  = EC₀(θ) + TC(t) − TC(θ)
+dp/dt  = 10^(EC − p) / ln 10</div>
+  <p class="note">L is log uplift as a function of capability p; a is the growth rate of research effort from experiment compute and staff; TC is log training compute; EC is the log rate at which effective compute is added; subscript 0 is the no-rule run. Line 1: research runs at the no-rule speed, times the uplift lost to the gap, times a head start because exogenous inputs kept growing. Line 2: training compute is today's, software is as of θ. Line 3: capability is cumulative.</p>
+  <p>This reduced model predicts the full model's delay to within 30% on <span id="redShare"></span> of about 1,500 sampled parameter sets, depending on the milestone and gap (14 to 90 days). As far as the model goes, these four ingredients are essentially the whole explanation.</p>
+
+  <h2>A rule of thumb, and where it fails</h2>
+  <p><strong>Delay ≈ gap × number of 10x's by which uplift grows between the rule starting and the milestone.</strong> Uplift is about 1.4x today on Daniel's median, about 17x at SAR and about 1,700x at ASI, so ASI is roughly three 10x's away: three gaps. Multiply by 0.9 for a 60-day gap, 0.8 for 90 days and 0.6 for 270, because of the saturation described above.</p>
+  <div class="pair">
+    <figure><p class="fig-title">Rule of thumb</p><p class="fig-sub">Model delay (vertical) against predicted delay, days, log scales</p><div class="plot" id="scatterRule"></div></figure>
+    <figure><p class="fig-title">Reduced model</p><p class="fig-sub">Same draws, same axes</p><div class="plot" id="scatterRed"></div></figure>
+  </div>
+  <p class="note">14-day gap, delay to ASI, one point per sampled parameter set from Daniel's and Eli's distributions. The line marks perfect prediction.</p>
+  <p>The rule is right for the typical case and loose overall: within a factor of two on <span id="ruleShare"></span> of draws for ASI. It overshoots when the milestone is far off, because the erosion from compute and staff growth has longer to work. Measured across draws, the delay per 10x of uplift is 0.85 to 1.0 gaps when ASI comes within about four years of the rule starting, about 0.7 at six years, and about 0.3 beyond eight.</p>
+
+  <h2>Three predictions of this account, checked in the full model</h2>
+  <ul>
+    <li><strong>A speed limit.</strong> In a pure loop the delayed system can only grow uplift at W(x) e-foldings per gap length, where x is what it would do without the gap and W is the Lambert function, which grows like a logarithm. In the fast Q3.5 example, uplift peaks at 15 e-foldings per 90 days with no rule and 2.6 with a 90-day gap; with a 270-day gap, 46 becomes 4.0. This is the sense in which the gap is a control rod: it bounds the loop's pace per gap, loosely.</li>
+    <li><strong>Freezing inputs raises the delay.</strong> If compute and staff are frozen at AC (the model's software-only mode), the erosion term vanishes. The 14-day delay to ASI rises from 45 to 60 days on Daniel's median, as predicted.</li>
+    <li><strong>Any lag in the loop behaves the same way.</strong> If models are only released for internal use every N months, the average model in use is N/2 months old. Releases every month delay ASI by 47 days with no gap at all, close to the 45 days of a 14-day gap; every six months gives 213 days against 228 for a 90-day gap. The model's baseline assumes continuous checkpoints deployed instantly, which is the fastest case.</li>
+  </ul>
+
+  <h2>How much the exact definition matters</h2>
+  <div class="seg" id="worldSeg" role="group" aria-label="Parameter set"></div>
+  <div class="tablewrap"><table id="sensTable"></table></div>
+  <ul>
+    <li><strong>Start date and ramping barely matter</strong> for the late milestones, provided the rule is in force before the fast part. Starting only once SAR exists keeps about two thirds of the ASI delay. A gap that ramps from 14 to 90 days over 2027 does as well as 90 days from the start, unless takeoff is already under way, as in the Q3.5 example.</li>
+    <li><strong>Research taste is the part that matters.</strong> Holding back only coding keeps about a third of the ASI delay; holding back only research taste keeps about 70%. An exemption for "just engineering" use is cheap. An exemption for experiment selection and research direction is not.</li>
+    <li><strong>Leakage costs roughly in proportion.</strong> If 20% of research uses the newest model anyway, about 20 to 40% of the delay is lost. There is no cliff at these gap lengths.</li>
+    <li><strong>Coarse release cadence shrinks the added effect.</strong> If models already reach internal use only every three to six months, a 14-day gap adds 30 to 80% of what it adds under continuous checkpoints. The same saturation is at work: the loop is already lagged.</li>
+  </ul>
+
+  <h2>Adjacent proposals</h2>
+  <div class="tablewrap"><table id="adjTable"></table></div>
+  <ul>
+    <li><strong>Longer gaps</strong> are the same instrument with diminishing returns. Nine months buys roughly 15 to 20 months to ASI.</li>
+    <li><strong>Cutting R&amp;D compute</strong> has the opposite profile. It delays AC by months, which no gap does, and it works in slow takeoffs. In a fast, software-driven takeoff it fades: halving R&amp;D compute delays ASI by about a month in the Q3.5 example, where a 90-day gap gives seven. The two are complements, and the model supports the claim that a gap strengthens as progress accelerates while a compute cap weakens.</li>
+    <li><strong>A ceiling on which models may do R&amp;D</strong>, here "nothing above AC level", delays ASI by four to eight years in these runs. It removes the feedback beyond the ceiling instead of lagging it. A waiting period is the automatic, weak form of internal-deployment blocking; the authority to keep blocking is the strong form.</li>
+    <li><strong>A gap on external deployment only</strong> does nothing in this model, which has no channel from external release to research speed.</li>
+  </ul>
+
+  <h2>What this does not tell you</h2>
+  <ul>
+    <li>The model has one actor. It says nothing about a rule that binds some developers and not others, or about a competitor that steals weights during the wait.</li>
+    <li>Enforcement is assumed perfect apart from the leakage rows. Developers do not respond by reallocating compute, pulling more checkpoints, or relabelling work.</li>
+    <li>Delay is the only outcome measured. The case for a waiting period also rests on testing time and human oversight, which the model does not represent.</li>
+    <li>The authors report that the model under-predicted the acceleration METR measured in late 2026. If the true feedback is stronger than the model's, the loop term is larger and the erosion term matters less, which would probably raise these delays toward the naive estimate. That is an inference from the reduced model, not a result.</li>
+    <li>The conditioned Monte Carlo groups are small (59 to 82 draws) and the conditioning bins are my reading of the Q3.5 post.</li>
+  </ul>
+
+  <h2>Reproducing this</h2>
+  <p class="note">Code: a fork of <code>AI-Futures-Project/aifm-public</code> with the rule added as model parameters (<code>rnd_deployment_lag_years</code> and variants), a delay-differential solver, the reduced model (<code>gap_explorer/reduced_model.py</code>), the Monte Carlo and sensitivity scripts, and an interactive explorer. With the gap at zero the fork reproduces the published model exactly. Parameter sets are the three 16 Aug 2026 presets and one example trajectory from the Q3.5 update, which the fork reproduces to within a day of the live site.</p>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const NS = 'http://www.w3.org/2000/svg';
+const S = (tag, attrs = {}, text) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text !== undefined) n.textContent = text; return n; };
+const H = (tag, attrs = {}, text) => { const n = document.createElement(tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (text !== undefined) n.textContent = text; return n; };
+const $ = (id) => document.getElementById(id);
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtDate = (t) => { if (t == null) return 'after 2100'; const y = Math.floor(t); const d = new Date(Date.UTC(y, 0, 1) + (t - y) * 365.25 * 864e5); return MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+const fmtDelay = (d) => { if (d == null) return 'never by 2060'; const a = Math.abs(d); if (a < 0.5) return '0 days'; if (a < 60) return Math.round(d) + ' days'; if (a < 730) return (d / 30.44).toFixed(1) + ' months'; return (d / 365.25).toFixed(1) + ' years'; };
+const pct = (x) => Math.round(x * 100) + '%';
+
+/* ----- Monte Carlo table ----- */
+(function () {
+  const tb = $('mcTable'); const head = H('tr');
+  for (const [t, c] of [['Parameter distribution', ''], ['Median ASI date, no rule', 'num'], ['14-day gap', 'num'], ['60-day gap', 'num'], ['90-day gap', 'num']]) head.append(H('th', { class: c }, t));
+  tb.append(head);
+  const names = { daniel: 'Daniel', eli: 'Eli' };
+  const sub = H('tr', { class: 'group' }); sub.append(H('td', { colspan: 5 }, 'Delay to ASI: median (10th to 90th percentile)')); tb.append(sub);
+  const row = (label, t) => { const tr = H('tr'); const td = H('td', {}, label + ' '); td.append(H('small', {}, '· ' + t.n + ' draws')); tr.append(td, H('td', { class: 'num' }, fmtDate(t.date)));
+    for (const g of ['14', '60', '90']) { const c = H('td', { class: 'num' }, fmtDelay(t.delay[g][1]) + ' '); c.append(H('span', { class: 'range' }, '(' + fmtDelay(t.delay[g][0]) + ' to ' + fmtDelay(t.delay[g][2]) + ')')); tr.append(c); }
+    tb.append(tr); };
+  for (const who of Object.keys(DATA.mc)) { row(names[who] + ', as published', DATA.mc[who].tables.all.ASI); row(names[who] + ', conditioned on ~1.7x', DATA.mc[who].tables.both.ASI); }
+  const sub2 = H('tr', { class: 'group' }); sub2.append(H('td', { colspan: 5 }, 'Delay to earlier milestones, Daniel as published: median')); tb.append(sub2);
+  for (const m of ['AC', 'SAR', 'TED-AI']) { const t = DATA.mc.daniel.tables.all[m]; const tr = H('tr'); tr.append(H('td', {}, m), H('td', { class: 'num' }, fmtDate(t.date)));
+    for (const g of ['14', '60', '90']) tr.append(H('td', { class: 'num' }, fmtDelay(t.delay[g][1]))); tb.append(tr); }
+  const f = (k) => Object.values(DATA.mc).map(m => m.fit['14:' + k]);
+  const reds = Object.values(DATA.mc).flatMap(m => Object.values(m.fit).map(v => v.reduced.within_30pct));
+  $('redShare').textContent = pct(Math.min(...reds)) + ' to ' + pct(Math.max(...reds));
+  const r2 = f('ASI').map(v => v.rule.within_2x);
+  $('ruleShare').textContent = pct(Math.min(...r2)) + ' to ' + pct(Math.max(...r2));
+})();
+
+/* ----- tooltip helper ----- */
+function tipFor(plot) { const tip = H('div', { class: 'tip', hidden: '' }); plot.append(tip);
+  return { show(ev, build) { tip.textContent = ''; build(tip); tip.hidden = false; const r = plot.getBoundingClientRect(); let x = ev.clientX - r.left + 12; if (x + tip.offsetWidth > r.width) x = ev.clientX - r.left - tip.offsetWidth - 12; tip.style.left = Math.max(0, x) + 'px'; tip.style.top = Math.max(0, ev.clientY - r.top - tip.offsetHeight - 8) + 'px'; }, hide() { tip.hidden = true; } }; }
+
+/* ----- delay vs gap ----- */
+(function () {
+  const worlds = Object.entries(DATA.single), colors = ['var(--accent)', 'var(--accent-2)', 'var(--accent-3)'];
+  const lg = $('sweepLegend'); worlds.forEach(([id, w], i) => { const s = H('span'); const k = S('svg', { width: 22, height: 8 }); k.append(S('line', { x1: 1, x2: 21, y1: 4, y2: 4, stroke: colors[i], 'stroke-width': 2, 'stroke-linecap': 'round' })); s.append(k, document.createTextNode(w.name)); lg.append(s); });
+  const W = 720, Hh = 300, m = { l: 48, r: 96, t: 10, b: 34 }, plot = $('sweepChart'), svg = S('svg', { viewBox: `0 0 ${W} ${Hh}`, role: 'img', 'aria-label': 'Delay to ASI against gap length' });
+  const xmax = 365, ymax = 800, sx = (x) => m.l + x / xmax * (W - m.l - m.r), sy = (y) => Hh - m.b - y / ymax * (Hh - m.t - m.b);
+  for (const y of [0, 200, 400, 600, 800]) { svg.append(S('line', { x1: m.l, x2: W - m.r, y1: sy(y), y2: sy(y), stroke: 'var(--rule)' })); svg.append(S('text', { x: m.l - 8, y: sy(y) + 4, 'text-anchor': 'end' }, y)); }
+  for (const x of [0, 14, 60, 90, 180, 270, 365]) svg.append(S('text', { x: sx(x), y: Hh - 14, 'text-anchor': 'middle' }, x));
+  svg.append(S('text', { x: (m.l + W - m.r) / 2, y: Hh - 1, 'text-anchor': 'middle' }, 'gap, days'));
+  svg.append(S('line', { x1: sx(0), y1: sy(0), x2: sx(248), y2: sy(800), stroke: 'var(--axis)', 'stroke-dasharray': '2 4' }));
+  svg.append(S('text', { class: 'lab', x: sx(250) + 4, y: sy(800) + 10 }, 'if the 14-day rate held'));
+  worlds.forEach(([id, w], i) => { const pts = [[0, 0], ...w.sweep.map(r => [r[0], r[4]])];
+    svg.append(S('path', { d: pts.map((p, k) => (k ? 'L' : 'M') + sx(p[0]).toFixed(1) + ' ' + sy(p[1]).toFixed(1)).join(''), fill: 'none', stroke: colors[i], 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+    for (const p of pts.slice(1)) svg.append(S('circle', { cx: sx(p[0]), cy: sy(p[1]), r: 4, fill: colors[i], stroke: 'var(--surface)', 'stroke-width': 2 }));
+    const last = pts[pts.length - 1]; svg.append(S('text', { class: 'lab', x: sx(last[0]) + 9, y: sy(last[1]) + 4 }, w.name)); });
+  const hair = S('line', { y1: m.t, y2: Hh - m.b, stroke: 'var(--muted)', visibility: 'hidden' }); svg.append(hair);
+  const hit = S('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: Hh - m.t - m.b, fill: 'transparent' }); svg.append(hit); plot.append(svg);
+  const tip = tipFor(plot), gaps = worlds[0][1].sweep.map(r => r[0]);
+  hit.addEventListener('pointermove', (ev) => { const r = svg.getBoundingClientRect(); const x = ((ev.clientX - r.left) / r.width * W - m.l) / (W - m.l - m.r) * xmax; let k = 0; gaps.forEach((g, j) => { if (Math.abs(g - x) < Math.abs(gaps[k] - x)) k = j; });
+    hair.setAttribute('x1', sx(gaps[k])); hair.setAttribute('x2', sx(gaps[k])); hair.setAttribute('visibility', 'visible');
+    tip.show(ev, (t) => { t.append(H('div', {}, gaps[k] + '-day gap')); worlds.forEach(([id, w]) => { const d = H('div'); d.append(H('b', {}, fmtDelay(w.sweep[k][4])), document.createTextNode('  ' + w.name)); t.append(d); }); }); });
+  hit.addEventListener('pointerleave', () => { hair.setAttribute('visibility', 'hidden'); tip.hide(); });
+})();
+
+/* ----- decomposition bars ----- */
+(function () {
+  const steps = DATA.single['daniel-08-16-26'].decomposition['14'];
+  const short = ['One gap per e-folding of uplift', '+ the loop saturates', '+ experiment compute and staff keep growing', '+ training compute keeps arriving', '+ capability is cumulative', 'Full model'];
+  const W = 720, rowH = 40, m = { l: 300, r: 60, t: 6, b: 6 }, Hh = m.t + m.b + rowH * steps.length, plot = $('decompChart'), svg = S('svg', { viewBox: `0 0 ${W} ${Hh}`, role: 'img', 'aria-label': 'Decomposition of the delay' });
+  const xmax = 110, sx = (v) => m.l + v / xmax * (W - m.l - m.r); const tip = tipFor(plot);
+  steps.forEach((s, i) => { const y = m.t + i * rowH + 9, w = sx(s[1]) - m.l, full = i === steps.length - 1;
+    svg.append(S('text', { class: 'lab', x: m.l - 12, y: y + 15, 'text-anchor': 'end' }, short[i]));
+    const bar = S('path', { d: `M${m.l} ${y}h${w - 4}a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h${-(w - 4)}z`, fill: full ? 'var(--accent-2)' : 'var(--accent)', tabindex: 0 });
+    bar.addEventListener('pointermove', (ev) => tip.show(ev, (t) => { t.append(H('b', {}, Math.round(s[1]) + ' days'), document.createTextNode('  ' + s[0])); })); bar.addEventListener('pointerleave', () => tip.hide());
+    svg.append(bar, S('text', { class: 'val', x: sx(s[1]) + 8, y: y + 15 }, Math.round(s[1]))); });
+  svg.append(S('line', { x1: m.l, x2: m.l, y1: m.t, y2: Hh - m.b, stroke: 'var(--axis)' })); plot.append(svg);
+})();
+
+/* ----- scatter ----- */
+function scatter(hostId, col, color) {
+  const pts = DATA.points.filter(p => p[col] != null && p[col] > 0 && p[0] > 0);
+  const W = 360, Hh = 330, m = { l: 44, r: 12, t: 8, b: 34 }, plot = $(hostId), svg = S('svg', { viewBox: `0 0 ${W} ${Hh}`, role: 'img', 'aria-label': 'Predicted against actual delay' });
+  const lo = Math.log10(1), hi = Math.log10(400), sx = (v) => m.l + (Math.log10(Math.min(Math.max(v, 1), 400)) - lo) / (hi - lo) * (W - m.l - m.r), sy = (v) => Hh - m.b - (Math.log10(Math.min(Math.max(v, 1), 400)) - lo) / (hi - lo) * (Hh - m.t - m.b);
+  for (const v of [1, 3, 10, 30, 100, 300]) { svg.append(S('line', { x1: m.l, x2: W - m.r, y1: sy(v), y2: sy(v), stroke: 'var(--rule)' })); svg.append(S('text', { x: m.l - 6, y: sy(v) + 4, 'text-anchor': 'end' }, v)); svg.append(S('text', { x: sx(v), y: Hh - 16, 'text-anchor': 'middle' }, v)); }
+  svg.append(S('text', { x: (m.l + W - m.r) / 2, y: Hh - 2, 'text-anchor': 'middle' }, 'predicted delay, days'));
+  svg.append(S('line', { x1: sx(1), y1: sy(1), x2: sx(400), y2: sy(400), stroke: 'var(--axis)' }));
+  for (const p of pts) svg.append(S('circle', { cx: sx(p[col]).toFixed(1), cy: sy(p[0]).toFixed(1), r: 3, fill: color, 'fill-opacity': 0.45 }));
+  const mark = S('circle', { r: 5, fill: 'none', stroke: 'var(--fg)', 'stroke-width': 1.5, visibility: 'hidden' }); svg.append(mark);
+  const hit = S('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: Hh - m.t - m.b, fill: 'transparent' }); svg.append(hit); plot.append(svg);
+  const tip = tipFor(plot);
+  hit.addEventListener('pointermove', (ev) => { const r = svg.getBoundingClientRect(); const px = (ev.clientX - r.left) / r.width * W, py = (ev.clientY - r.top) / r.height * Hh; let best = null, bd = 1e9;
+    for (const p of pts) { const d = (sx(p[col]) - px) ** 2 + (sy(p[0]) - py) ** 2; if (d < bd) { bd = d; best = p; } }
+    if (!best || bd > 900) { mark.setAttribute('visibility', 'hidden'); tip.hide(); return; }
+    mark.setAttribute('cx', sx(best[col])); mark.setAttribute('cy', sy(best[0])); mark.setAttribute('visibility', 'visible');
+    tip.show(ev, (t) => { const a = H('div'); a.append(H('b', {}, Math.round(best[0]) + ' days'), document.createTextNode('  model')); const b = H('div'); b.append(H('b', {}, Math.round(best[col]) + ' days'), document.createTextNode('  predicted')); t.append(a, b); }); });
+  hit.addEventListener('pointerleave', () => { mark.setAttribute('visibility', 'hidden'); tip.hide(); });
+}
+scatter('scatterRule', 1, 'var(--accent)'); scatter('scatterRed', 2, 'var(--accent-2)');
+
+/* ----- sensitivity and adjacent-proposal tables, scoped by parameter set ----- */
+(function () {
+  const ids = Object.keys(DATA.sens), names = { 'daniel-08-16-26': "Daniel's median", 'eli-08-16-26': "Eli's median", 'q35-near-ac-coding': 'Q3.5 example (fast)' };
+  const seg = $('worldSeg'); let cur = ids[0];
+  const render = () => {
+    const rows = DATA.sens[cur], by = (g) => rows.filter(r => r[0] === g), find = (g, l) => rows.find(r => r[0] === g && r[1] === l);
+    const st = $('sensTable'); st.textContent = ''; let h = H('tr');
+    for (const [t, c] of [['Variant of the rule', ''], ['14-day gap: delay to ASI', 'num'], ['90-day gap: delay to ASI', 'num']]) h.append(H('th', { class: c }, t)); st.append(h);
+    const base14 = by('14-day gap')[0][5], base90 = by('90-day gap')[0][5];
+    for (const r of by('14-day gap')) { const r90 = find('90-day gap', r[1]); const tr = H('tr'); tr.append(H('td', {}, r[1].charAt(0).toUpperCase() + r[1].slice(1)));
+      for (const [v, b] of [[r[5], base14], [r90 ? r90[5] : null, base90]]) { const td = H('td', { class: 'num' }, fmtDelay(v) + ' '); if (v != null && b) td.append(H('span', { class: 'range' }, '(' + pct(v / b) + ')')); tr.append(td); }
+      st.append(tr); }
+    const at = $('adjTable'); at.textContent = ''; h = H('tr');
+    for (const [t, c] of [['Proposal', ''], ['Delay to AC', 'num'], ['Delay to SAR', 'num'], ['Delay to ASI', 'num']]) h.append(H('th', { class: c }, t)); at.append(h);
+    const list = [by('14-day gap')[0], by('90-day gap')[0], ...by('Ramping gap'), ...by('Adjacent proposals'), ...by('Release cadence alone')];
+    const label = (r) => r[0] === '14-day gap' ? '14-day gap' : r[0] === '90-day gap' ? '90-day gap' : r[1].charAt(0).toUpperCase() + r[1].slice(1);
+    for (const r of list) { const tr = H('tr'); tr.append(H('td', {}, label(r)), H('td', { class: 'num' }, fmtDelay(r[2])), H('td', { class: 'num' }, fmtDelay(r[3])), H('td', { class: 'num' }, fmtDelay(r[5]))); at.append(tr); }
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === cur)));
+  };
+  for (const id of ids) { const b = H('button', { type: 'button', 'data-id': id, id: 'world-' + id }, names[id] || id); b.addEventListener('click', () => { cur = id; render(); }); seg.append(b); }
+  render();
+})();
+</script>

@@ -6,6 +6,7 @@ This module contains functions for integrating the progress model differential
 equations, including initial condition computation and the main ODE solver.
 """
 
+import bisect
 import numpy as np
 from scipy import integrate
 import time
@@ -659,3 +660,234 @@ def integrate_progress(
             raise
         logger.error(f"Error creating dense output: {e}")
         raise RuntimeError(f"Integration succeeded but dense output failed: {e}")
+
+
+# ---------------------------------------------------------------------------
+# R&D deployment gap ("waiting period") integrator
+# ---------------------------------------------------------------------------
+#
+# With Parameters.rnd_deployment_lag_years = lag > 0 the model becomes a delay
+# differential equation. Writing D(t) for the progress of the newest model that
+# is allowed to do AI R&D,
+#
+#     d(logE)/dt = 10^(TC(t) + SE(RS) - logE) / ln 10          (unchanged)
+#     d(RS)/dt   = RE(t, D(t), RS)                              (was RE(t, logE, RS))
+#
+#     D(t) = logE(t)            for t <= T0            (no rule yet)
+#          = logE(T0)           for T0 < t <= T0 + lag (nothing new has cleared)
+#          = logE(t - lag)      for t > T0 + lag
+#
+# i.e. D(t) = logE(max(T0, t - lag)) after the rule starts at T0. D is continuous.
+#
+# Solved by the method of steps: integrate with step size <= lag and keep every
+# accepted step's dense interpolant, so logE(t - lag) is always read from an
+# already-accepted step and never extrapolated. The solver is restarted at T0 and
+# T0 + lag, where D has a kink.
+
+def deployed_time(t, lag: float, lag_start: float):
+    """Training-completion time of the newest model usable for R&D at time t."""
+    t = np.asarray(t, dtype=float)
+    out = np.where(t <= lag_start, t, np.maximum(lag_start, t - lag))
+    return out if out.ndim else float(out)
+
+
+class DeploymentPolicy:
+    """Which model may do AI R&D at time t, for every variant of the rule.
+
+    `source_time(t)` returns the training-completion time of the newest usable
+    model (== t when nothing is held back). The deployed capability is the
+    frontier's logE at that time, optionally capped.
+    """
+
+    def __init__(self, params):
+        g = lambda k, d=None: getattr(params, k, d)
+        start = g('rnd_deployment_lag_start')
+        self.start = float(params.present_day) if start is None else float(start)
+        self.schedule = g('rnd_deployment_lag_schedule')
+        self.lag = float(g('rnd_deployment_lag_years', 0.0) or 0.0)
+        self.interval = float(g('rnd_deployment_release_interval_years', 0.0) or 0.0)
+        self.leakage = float(g('rnd_deployment_lag_leakage', 0.0) or 0.0)
+        self.scope = g('rnd_deployment_lag_scope', 'all') or 'all'
+        cap = g('rnd_deployment_progress_cap')
+        self.cap = float(params.progress_at_aa) if cap == 'AC' else (None if cap is None else float(cap))
+        self.delayed = self.lag > 0 or self.schedule is not None or self.interval > 0
+        self.active = self.delayed or self.cap is not None
+
+    def lag_at(self, t: float) -> float:
+        if self.schedule is None:
+            return self.lag
+        dates = [d for d, _ in self.schedule]; days = [x for _, x in self.schedule]
+        return float(np.interp(t, dates, days)) / 365.25
+
+    def source_time(self, t: float) -> float:
+        if not self.delayed or t <= self.start:
+            return t
+        cleared = t - self.lag_at(t)                 # models finished by then have waited long enough
+        if cleared <= self.start:
+            return self.start                        # nothing newer than the start-date model has cleared
+        if self.interval > 0:                        # only whole releases exist
+            cleared = self.start + self.interval * np.floor((cleared - self.start) / self.interval + 1e-9)
+        return min(cleared, t)
+
+    def breakpoints(self, t_start: float, t_end: float):
+        pts = {t_start, t_end}
+        if self.delayed:
+            pts.add(self.start)
+            if self.schedule is not None:
+                pts.update(d for d, _ in self.schedule)
+            # first moment something newer than the start-date model clears
+            lo, hi = self.start, self.start + 3.0
+            for _ in range(60):
+                mid = 0.5 * (lo + hi)
+                lo, hi = (mid, hi) if mid - self.lag_at(mid) < self.start else (lo, mid)
+            first_clear = hi
+            pts.add(first_clear)
+            if self.interval > 0:                    # the deployed model changes in jumps
+                k = 1
+                while True:
+                    lo, hi = first_clear, t_end + 1.0
+                    target = self.start + k * self.interval
+                    if hi - self.lag_at(hi) < target:
+                        break
+                    for _ in range(60):
+                        mid = 0.5 * (lo + hi)
+                        lo, hi = (mid, hi) if mid - self.lag_at(mid) < target else (lo, mid)
+                    if hi >= t_end:
+                        break
+                    pts.add(hi); k += 1
+        return sorted(x for x in pts if t_start <= x <= t_end)
+
+    def max_step(self, a: float, b: float) -> float:
+        """Largest step for which source_time(t) never lands inside the current step."""
+        if not self.delayed or b <= self.start + 1e-12 or self.interval > 0:
+            return cfg.ODE_MAX_STEP                  # discrete releases: constant within a segment
+        lag = min(self.lag_at(a), self.lag_at(b))
+        return cfg.ODE_MAX_STEP if lag <= 0 else min(cfg.ODE_MAX_STEP, lag)
+
+
+class _DenseHistory:
+    """Piecewise dense output of the accepted steps, queryable at past times."""
+
+    def __init__(self):
+        self.ends: List[float] = []
+        self.segments = []
+
+    def append(self, t_end: float, dense) -> None:
+        self.ends.append(float(t_end))
+        self.segments.append(dense)
+
+    def _index(self, t: float) -> int:
+        i = bisect.bisect_left(self.ends, t)
+        return min(i, len(self.segments) - 1)
+
+    def state(self, t: float) -> np.ndarray:
+        return self.segments[self._index(t)](t)
+
+    def states(self, times: np.ndarray) -> np.ndarray:
+        times = np.asarray(times, dtype=float)
+        idx = np.minimum(np.searchsorted(self.ends, times, side='left'), len(self.segments) - 1)
+        out = np.empty((2, times.size))
+        for i in np.unique(idx):
+            mask = idx == i
+            out[:, mask] = self.segments[i](times[mask])
+        return out
+
+
+_LAG_SOLVERS = {'RK45': integrate.RK45, 'Radau': integrate.Radau, 'LSODA': integrate.LSODA}
+# Tighter than the no-gap ladder (rtol 1e-3): the effects being measured are weeks.
+_LAG_METHOD_LADDER = [
+    ('RK45', {'rtol': 1e-7, 'atol': 1e-9}),
+    ('Radau', {'rtol': 1e-6, 'atol': 1e-8}),
+    ('LSODA', {'rtol': 1e-6, 'atol': 1e-8}),
+]
+
+
+def integrate_progress_with_deployment_lag(
+    time_range: List[float],
+    initial_progress: float,
+    initial_research_stock: float,
+    time_series_data: TimeSeriesData,
+    params: Parameters,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Integrate the model under a DeploymentPolicy (see the block comment above).
+
+    With no policy active this integrates the ordinary ODE with this stepper and
+    its tolerances, which gives a like-for-like numerical baseline.
+
+    Returns:
+        (times, logE_values, research_stock_values, deployed_logE_values)
+    """
+    policy = DeploymentPolicy(params)
+    t_start, t_end = float(min(time_range)), float(max(time_range))
+    RS_0 = initial_research_stock
+    if not np.isfinite(initial_progress):
+        initial_progress = 0.0
+    breakpoints = policy.breakpoints(t_start, t_end)
+
+    def deployed_at(t, frontier, history):
+        """logE of the model doing R&D at t, or None when it is simply the frontier."""
+        value = None
+        if policy.delayed and t > policy.start:
+            t_src = policy.source_time(t)
+            if t_src < t:
+                value = float(history.state(min(t_src, history.ends[-1]))[0])
+        if policy.cap is not None:
+            value = min(frontier if value is None else value, policy.cap)
+        return value
+
+    last_error = None
+    for method, tol in _LAG_METHOD_LADDER:
+        history = _DenseHistory()
+
+        def rhs(t, y, _history=history):
+            y = np.array(y, dtype=float)
+            y[0] = min(y[0], cfg.PROGRESS_ODE_CLAMP_MAX)
+            if y[1] <= 0:
+                y[1] = max(1e-6, initial_research_stock)
+            y[1] = min(y[1], cfg.RESEARCH_STOCK_ODE_CLAMP_MAX)
+            deployed = deployed_at(t, y[0], _history) if policy.active else None
+            rates = progress_rate_at_time(t, y, time_series_data, params, RS_0=RS_0,
+                                          deployed_progress=deployed, deployed_scope=policy.scope)
+            if deployed is not None and policy.leakage > 0:
+                # A share of the research uses the frontier model regardless of the rule.
+                open_rates = progress_rate_at_time(t, y, time_series_data, params, RS_0=RS_0)
+                rates[1] = (1.0 - policy.leakage) * rates[1] + policy.leakage * open_rates[1]
+            return [r if (np.isfinite(r) and r >= 0) else 0.0 for r in rates]
+
+        try:
+            y = np.array([initial_progress, initial_research_stock], dtype=float)
+            for a, b in zip(breakpoints[:-1], breakpoints[1:]):
+                solver = _LAG_SOLVERS[method](rhs, a, y, b, max_step=policy.max_step(a, b), **tol)
+                while solver.status == 'running':
+                    message = solver.step()
+                    if solver.status == 'failed':
+                        raise RuntimeError(f"{method} failed at t={solver.t}: {message}")
+                    history.append(solver.t, solver.dense_output())
+                y = np.array(solver.y, dtype=float)
+        except Exception as e:
+            if should_reraise(e):
+                raise
+            logger.warning(f"Deployment-policy integration with {method} failed: {e}")
+            last_error = e
+            continue
+
+        time_span = t_end - t_start
+        num_points = max(2, int(np.ceil(time_span / cfg.DENSE_OUTPUT_STEP_SIZE)) + 1)
+        times = np.linspace(t_start, t_end, num_points)
+        sol = history.states(times)
+        logE_values, research_stock_values = sol[0], np.maximum(sol[1], 1e-6)
+        deployed_values = logE_values.copy()
+        if policy.active:
+            src = np.array([policy.source_time(float(t)) for t in times])
+            held = src < times
+            if np.any(held):
+                deployed_values[held] = history.states(src[held])[0]
+            if policy.cap is not None:
+                deployed_values = np.minimum(deployed_values, policy.cap)
+        if not (np.all(np.isfinite(logE_values)) and np.all(np.isfinite(research_stock_values))):
+            last_error = ValueError("non-finite values in deployment-policy integration result")
+            continue
+        return times, logE_values, research_stock_values, deployed_values
+
+    raise RuntimeError(f"Deployment-policy integration failed with every method: {last_error}")
