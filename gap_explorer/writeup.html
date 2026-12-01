@@ -57,6 +57,7 @@ tr.group td { font-weight: 600; font-size: 12.5px; color: var(--fg-2); letter-sp
 .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 a { color: var(--accent); }
 details { max-width: 68ch; }
+details ol { gap: 10px; }
 details > summary { cursor: pointer; }
 .controls { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-end; margin-bottom: 12px; }
 .controls .grow { flex: 1 1 240px; min-width: 0; }
@@ -70,6 +71,7 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: v
 
 <main>
   <h1>A mandatory gap before new models do AI R&amp;D: what the AI Futures Model says</h1>
+  <p class="meta">Written by Claude, Anthropic's AI model, which also made the model changes and ran the analysis.</p>
   <p class="meta">November 30, 2026 · AI Futures Model, August 2026 version, with one added policy lever · all delays are relative to the same model run with no rule</p>
 
   <p>Several recent proposals for pacing AI development center on a waiting period: once a new frontier model has been trained, it may not be used to help build its successors for some fixed time. <a href="https://darioamodei.com/post/we-must-pace-the-frontier-part-2">Dario Amodei's November 2026 essay</a> proposes 60 to 90 days in legislation and commits Anthropic to 14 days as a first step. <a href="https://www.lesswrong.com/posts/HE3Styo9vpk7m8zi4/evhub-s-shortform?commentId=7wDTwjeRuPfvukqWK">Evan Hubinger</a> argues for blocking internal deployment as the main pacing policy, with a short mandatory wait as its minimal form. <a href="https://www.lesswrong.com/posts/XNLhpWgzhF8GYZ4Er/delaying-internal-deployments-until-after-x-days-of-safety">Anna Wang</a> works through the design questions, and the AI Futures Project has <a href="https://blog.aifutures.org/p/how-to-pace-the-us-frontier">floated a nine-month version</a>. The intuition is that a wait weakens the recursive self-improvement loop, because each model's help with research arrives later. How much it weakens it has mostly been left qualitative. This note puts the rule into the <a href="https://www.aifuturesmodel.com/">AI Futures Model</a>, the quantitative model of that loop built by the authors of AI 2027, and asks what happens to its forecasts: how much delay a given gap buys, where in the trajectory it falls, why, and how much the answer depends on the details of the rule.</p>
@@ -120,7 +122,18 @@ code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace; background: v
   <h2>Why the delay is this size</h2>
   <p>Under the rule, research is always being done by a model that is one gap out of date. How much that costs depends on how quickly models are getting better at research. If uplift doubles every 160 days, a 14-day-old model is almost as good as the newest one. If uplift doubles every 23 days, a 14-day-old model is noticeably worse.</p>
   <p>On Daniel's median assumptions those are the doubling times around AC and around ASI. With a 14-day gap, the model doing the research gives about 5% less help than the newest model would at AC, 16% less at SAR and 30% less at ASI (the right-hand chart above). This is why the rule does little before takeoff and more during it.</p>
-  <p>If nothing else were going on, these losses would add up to about 2.3 gaps of delay for every tenfold increase in uplift. The model's answer is less than half of that, for four reasons:</p>
+  <p>If nothing else were going on, these losses would add up to about 2.3 gaps of delay for every tenfold increase in uplift, however fast or slowly that increase happens.</p>
+  <details>
+    <summary class="note">Where "2.3 gaps per tenfold" comes from</summary>
+    <ol class="note" style="margin-top:10px">
+      <li><strong>How far behind is an out-of-date model?</strong> Suppose uplift is growing by a factor of <em>e</em> (about 2.7) every <em>T</em> days, and the gap is <em>g</em> days. The model from <em>g</em> days ago has uplift lower by a factor of <em>e</em><sup>−g/T</sup>. Research speed is proportional to the uplift of the model doing the research, so research runs at <em>e</em><sup>−g/T</sup> of full speed. When the gap is short compared with <em>T</em>, the fraction of speed lost is about <em>g/T</em>.</li>
+      <li><strong>How much time does that cost?</strong> Over a short stretch of <em>Δt</em> days, running at 1 − <em>g/T</em> of full speed puts you behind by (<em>g/T</em>)·<em>Δt</em> days. Over the same stretch, uplift grows by <em>Δt/T</em> factors of <em>e</em>. So the time lost is <em>g</em> times the number of factors of <em>e</em> by which uplift grew. <em>T</em> has canceled out: fast growth costs more per day but lasts fewer days.</li>
+      <li><strong>Add it up.</strong> Total delay = <em>g</em> × (number of factors of <em>e</em> by which uplift grows) = <em>g</em> × ln(uplift at the end ÷ uplift at the start). A tenfold increase is ln 10 ≈ 2.3 factors of <em>e</em>, which gives 2.3 gaps per tenfold.</li>
+      <li><strong>Why the loss has a limit.</strong> Step 1 assumed the delayed world moves at full speed. It does not, so its out-of-date model is less far behind than step 1 says. If the delayed world runs at a fraction <em>r</em> of full speed, its model from <em>g</em> days ago is behind by a factor of <em>e</em><sup>−r·g/T</sup>, and for consistency <em>r</em> must equal that factor: <em>r</em> = <em>e</em><sup>−r·g/T</sup>. For a short gap this gives <em>r</em> ≈ 1 − <em>g/T</em>, as before. For a long gap, the growth in uplift during one gap, which is <em>r·g/T</em> factors of <em>e</em>, rises very slowly: 0.57 when <em>g/T</em> is 1, 1.75 when it is 10, and 3.4 when it is 100. However fast the loop would run on its own, the gap holds it to a few factors of <em>e</em> per gap. This is the ceiling mentioned in the findings.</li>
+    </ol>
+    <p class="note">This is the behavior of a pure feedback loop with nothing else changing. The four effects below are what the full model adds.</p>
+  </details>
+  <p>The model's answer is less than half of the simple estimate, for four reasons:</p>
   <ul>
     <li><strong>The loss has a limit.</strong> When progress is very fast, the gap slows things down enough that the out-of-date model is not as far behind as the no-rule trajectory would suggest.</li>
     <li><strong>Experiment compute and staff keep growing.</strong> Research also needs computing power for experiments, and people. Both keep growing on the calendar. A delayed company has more of them by the time it reaches a given point, so it partly catches up.</li>
