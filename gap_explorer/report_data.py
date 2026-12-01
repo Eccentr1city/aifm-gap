@@ -110,6 +110,18 @@ def monte_carlo():
                     d = [(r['arms'][g][m] - r['arms']['0'][m]) * 365.25 for r in grp if r['arms']['0'][m] is not None and r['arms'][g][m] is not None]
                     tab[m]['delay'][g] = [q(d, .1), q(d, .5), q(d, .9)]
             res['tables'][gname] = tab
+            # How much longer each stage (the interval between two milestones) takes under the rule.
+            stages = {}
+            for m0, m1 in [('AC', 'SAR'), ('SAR', 'TED-AI'), ('TED-AI', 'ASI'), ('AC', 'ASI'), ('SAR', 'ASI')]:
+                ok = [r for r in grp if all(r['arms'][g][m] is not None for g in ('0', '14', '60', '90') for m in (m0, m1))]
+                base = np.array([r['arms']['0'][m1] - r['arms']['0'][m0] for r in ok])
+                keep = base > 0.02            # skip draws where the two milestones coincide
+                st = {'n': int(keep.sum()), 'base_months': [q(base[keep] * 12, .1), q(base[keep] * 12, .5), q(base[keep] * 12, .9)], 'ratio': {}}
+                for g in ('14', '60', '90'):
+                    dur = np.array([r['arms'][g][m1] - r['arms'][g][m0] for r in ok])
+                    st['ratio'][g] = [q((dur / np.where(keep, base, 1))[keep], .1), q((dur / np.where(keep, base, 1))[keep], .5), q((dur / np.where(keep, base, 1))[keep], .9)]
+                stages[m0 + ' to ' + m1] = st
+            res.setdefault('stages', {})[gname] = stages
         # rule-of-thumb and reduced-model checks, draw by draw
         discount = {'14': 1.0, '60': 0.9, '90': 0.8}
         for g in ('14', '60', '90'):

@@ -13,6 +13,7 @@ data = {
                                 for ms, t in tab.items()} for g, tab in m['tables'].items()},
                  'fit': {k: {kk: {a: (round(b, 3) if isinstance(b, float) else b) for a, b in vv.items()} for kk, vv in v.items() if kk != 'per_decade_by_speed'}
                          for k, v in m['fit'].items()},
+                 'stages': {g: {k: {'n': v['n'], 'base': [round(x, 1) for x in v['base_months']], 'ratio': {gg: [round(x, 2) for x in r] for gg, r in v['ratio'].items()}} for k, v in st.items()} for g, st in m['stages'].items() if g in ('all', 'both')},
                  'speed': m['fit']['14:ASI']['per_decade_by_speed']}
            for who, m in D['mc'].items()},
     'points': [[p['actual'], p['rule'], p['reduced']] for who in D['mc'] for p in D['mc'][who]['points'] if p['g'] == '14' and p['m'] == 'ASI'],
