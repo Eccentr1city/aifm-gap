@@ -155,6 +155,15 @@ class Parameters:
     # (the published behavior). The Q3.5 edition uses 2025.5 ("SDs per 2025-year").
     taste_slope_reference_date: Optional[float] = None
 
+    # Counterfactual for analysis: from this date on there are no human researchers or
+    # engineers. None => humans stay (the published model). Only the ODE uses it; the
+    # reported realized series (research effort, coding labor) still assume humans.
+    humans_removed_from: Optional[float] = None
+    # With humans_removed_from set: how many humans stay (0 => none), and optionally the
+    # research-taste level (in SD) they all share; None => the company's usual taste mix.
+    remaining_humans: float = 0.0
+    remaining_humans_taste_sd: Optional[float] = None
+
     rnd_deployment_lag_years: float = 0.0
     rnd_deployment_lag_start: Optional[float] = None
     # --- Variants of the rule (all default to "off") ---

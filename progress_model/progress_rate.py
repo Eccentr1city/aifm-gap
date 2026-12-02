@@ -395,6 +395,24 @@ def progress_rate_at_time(t: float, state: List[float], time_series_data: TimeSe
             # Compute AI research taste and aggregate research taste
             ai_research_taste = compute_ai_research_taste(taste_progress, params)
             aggregate_research_taste = compute_aggregate_research_taste(ai_research_taste, params.taste_distribution)
+            # Counterfactual: all human researchers and engineers are removed from this date on.
+            # Research taste is then the AI's alone (no humans above the AI's level to draw on),
+            # and coding labor is the model's own AI-only limit, which is zero until coding is
+            # fully automated (see AutomationModel.compute_ai_only_coding_labor).
+            # Variant: a few humans stay (params.remaining_humans). They supply coding labor as
+            # usual, and if remaining_humans_taste_sd is set they are all at that taste level, so
+            # the workforce's taste is the better of theirs and the AI's.
+            _removed = getattr(params, 'humans_removed_from', None)
+            _after = _removed is not None and t >= _removed
+            _left = float(getattr(params, 'remaining_humans', 0.0) or 0.0) if _after else 0.0
+            no_humans = _after and _left <= 0
+            if no_humans:
+                aggregate_research_taste = float(ai_research_taste)
+            elif _after:
+                L_HUMAN = _left
+                _sd = getattr(params, 'remaining_humans_taste_sd', None)
+                if _sd is not None:
+                    aggregate_research_taste = max(float(params.taste_distribution.get_taste_at_sd(float(_sd))), float(ai_research_taste))
 
             # Compute cognitive output with validation
             if getattr(params, 'coding_labor_mode', 'simple_ces') == 'optimal_ces':
@@ -405,7 +423,10 @@ def progress_rate_at_time(t: float, state: List[float], time_series_data: TimeSe
                 try:
                     # Build or reuse AutomationModel for frontier (uses current anchors)
                     automation_model = params.automation_model
-                    L_opt = automation_model.coding_labor_optimal_ces(H, C, lnE, params)
+                    if no_humans:
+                        L_opt = automation_model.compute_ai_only_coding_labor(C, lnE, params, automation_fraction)
+                    else:
+                        L_opt = automation_model.coding_labor_optimal_ces(H, C, lnE, params)
                     # Match units with compute_coding_labor_deprecated: apply parallel_penalty and normalization
                     coding_labor = float((L_opt ** params.parallel_penalty) * params.coding_labor_normalization)
                 except Exception as e:
@@ -426,6 +447,11 @@ def progress_rate_at_time(t: float, state: List[float], time_series_data: TimeSe
         research_effort = compute_research_effort(
             experiment_H100e, coding_labor, params.alpha_experiment_capacity, params.rho_experiment_capacity, params.experiment_compute_exponent, aggregate_research_taste
         )
+
+        # With no coding labor at all and complementary inputs (rho < 0), research effort is
+        # zero. The CES helper does not return that limit for an exactly-zero input, so set it.
+        if (not params.human_only) and no_humans and coding_labor <= 0 and params.rho_experiment_capacity < 0:
+            research_effort = 0.0
 
         # S-theft: augment research effort with boost on own R&D and stolen
         # proportional growth rate applied to RS_total.
