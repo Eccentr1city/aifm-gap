@@ -1,0 +1,7 @@
+# The authors' default covert config (scenario branch), with perfect consortium
+# security: none of the legal projects' software progress reaches the covert project.
+parent: ../../plan_a_covert_proj/config/covert_scenario_branch.yaml
+covert_parameters:
+  frac_stolen:
+    dist: fixed
+    value: 0.0

@@ -30,18 +30,21 @@ def _setup():
     return server
 
 
-def shrink(data, when, total):
-    """Replace R&D compute by a fixed total from `when` on, keeping the inference/experiment/training split."""
+def shrink(data, when, total, shares=None):
+    """Replace R&D compute by a fixed total from `when` on. By default the
+    inference/experiment/training split stays as it was; `shares` = (inference,
+    experiment, training) fractions overrides it."""
     from progress_model.types import TimeSeriesData
     t = np.asarray(data.time, dtype=float)
     at = lambda x: float(np.exp(np.interp(when, t, np.log(np.asarray(x, dtype=float)))))
     cur = {k: at(getattr(data, k)) for k in ('inference_H100e', 'experiment_H100e', 'training_H100e')}
     scale = total / sum(cur.values())
+    target = None if shares is None else dict(zip(('inference_H100e', 'experiment_H100e', 'training_H100e'), [total * f for f in shares]))
     i = int(np.searchsorted(t, when))
     tt = np.concatenate([t[:i], [when, when + 1e-6], t[i:]])
     def series(k, shrink_it=True):
         x = np.asarray(getattr(data, k), dtype=float); v = at(x)
-        after = v * scale if shrink_it else v
+        after = (v * scale if target is None else target[k]) if shrink_it else v
         return np.concatenate([x[:i], [v, after], np.full(len(t) - i, after)])
     return TimeSeriesData(tt, series('L_HUMAN', False), series('inference_H100e'), series('experiment_H100e'), series('training_H100e'))
 
