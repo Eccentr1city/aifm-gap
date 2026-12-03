@@ -58,6 +58,21 @@ svg .cross { stroke: var(--fg3); stroke-width: 1; stroke-dasharray: 3 3; }
 .heat td.thin { outline: 1.5px dashed var(--fg3); outline-offset: -3px; }
 .scale { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--fg3); }
 .scale div { height: 10px; flex: 0 1 260px; border-radius: 3px; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.presets button, .linkbtn { font: 500 13px var(--body); color: var(--fg); background: var(--bg); border: 1px solid var(--rule); border-radius: 7px; padding: 6px 11px; cursor: pointer; }
+.presets button:hover { border-color: var(--fg3); }
+.count { font: 600 22px var(--display); color: var(--fg); font-variant-numeric: tabular-nums; }
+.count small { font: 400 13px var(--body); color: var(--fg2); }
+.filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px 22px; }
+.filt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.filt > span { font-size: 12.5px; color: var(--fg2); }
+.filt.on > span { color: var(--fg); font-weight: 600; }
+.filt svg { height: 34px; }
+.filt .hall { fill: var(--fg3); opacity: .4; } .filt .hsel { fill: var(--accent); }
+.filt .io { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg3); }
+.filt input { width: 5.2em; font: 500 13px var(--body); color: var(--fg); background: var(--bg); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 6px; font-variant-numeric: tabular-nums; }
+details > summary { cursor: pointer; font-size: 13px; color: var(--fg2); }
+details[open] > summary { margin-bottom: 12px; }
 ul { margin: 0; padding-left: 18px; color: var(--fg2); max-width: 68ch; }
 a { color: var(--accent); }
 </style>
@@ -71,10 +86,25 @@ a { color: var(--accent); }
 
 <div class="controls" role="group" aria-label="Scenario">
   <div class="ctl"><span>Forecaster's parameters</span><div class="seg" data-k="who"><button data-v="daniel">Daniel</button><button data-v="eli">Eli</button></div></div>
-  <div class="ctl"><span>Parameter draws</span><div class="seg" data-k="g"><button data-v="all">All</button><button data-v="cond">~1.7x speedup today</button><button data-v="fast">Fast takeoff possible</button></div></div>
   <div class="ctl"><span>Humans left</span><div class="seg" data-k="team"><button data-v="none">None</button><button data-v="experts10">10 experts</button></div></div>
   <div class="ctl"><span>Milestone</span><div class="seg" data-k="ms"><button data-v="asi">ASI</button><button data-v="ted">TED-AI</button></div></div>
 </div>
+
+<section>
+  <h2>Which runs to include</h2>
+  <p>Every run is one draw from the forecaster's parameter distribution. Keep only the runs that match a picture of the world by setting a minimum, a maximum or both on any quantity below. The bars show how all runs are spread (gray) and how the kept runs are spread (colored), each scaled to its own peak. All three panels below use only the kept runs.</p>
+  <div class="fig" id="figF">
+    <div class="row">
+      <div class="count" id="count">&nbsp;</div>
+      <div class="presets">
+        <button data-p="all">All runs</button><button data-p="now">~1.7x speedup today</button><button data-p="fast">Fast takeoff possible</button><button data-p="both">Both</button>
+      </div>
+    </div>
+    <p class="warn" id="warnF" hidden></p>
+    <div class="filters" id="filtMain"></div>
+    <details><summary>Model parameters</summary><div class="filters" id="filtMore"></div></details>
+  </div>
+</section>
 
 <section>
   <h2>Chance that at least one project has succeeded</h2>
@@ -105,7 +135,7 @@ a { color: var(--accent); }
 
 <section>
   <h2>Which parameter draws make up the fast tail</h2>
-  <p>The runs are split into ten equal groups by one model parameter, lowest to highest. Each point is the share of a group's runs in which a single project reaches the milestone within the chosen time. A steep line means that parameter decides who is in the tail. This panel always uses all draws.</p>
+  <p>The runs are split into ten equal groups by one model parameter, lowest to highest. Each point is the share of a group's runs in which a single project reaches the milestone within the chosen time. A steep line means that parameter decides who is in the tail.</p>
   <div class="fig" id="fig3">
     <div class="row">
       <label class="mini"><span>Parameter</span><select id="pSel"></select></label>
@@ -122,8 +152,9 @@ a { color: var(--accent); }
     <li><b>Times are years after the cut.</b> The cut happens when the unrestricted model reaches AC, or on December 1, 2026 if that is earlier. Runs stop at 50 years.</li>
     <li><b>Independent means each project gets its own parameter draw.</b> Most of the model's uncertainty is about how the world works, which every project would share. To the extent it is shared, 100 projects behave like one, and the many-project numbers here are too fast.</li>
     <li><b>Cluster sizes are in H100-equivalents</b> and stay fixed. The split between running AIs, experiments and training is held at the model's shares at the cut.</li>
-    <li><b>"~1.7x speedup today"</b> keeps only draws in which AI is already speeding up progress 1.6x to 1.84x on November 1, 2026, as in the authors' Q3.5 update. Few draws qualify, so the tails there are noisy.</li>
-    <li><b>"Fast takeoff possible"</b> keeps only draws in which the unrestricted model, with a full frontier lab's compute and staff, goes from AC to ASI within one year. It asks how much time the small cluster buys in worlds where a rapid intelligence explosion was available.</li>
+    <li><b>"Full lab" quantities</b> come from the same parameter draw run without any restriction: a frontier lab with its full compute and staff. "Fast takeoff possible" keeps draws in which that lab goes from AC to ASI within one year.</li>
+    <li><b>"~1.7x speedup today"</b> keeps draws in which AI is already speeding up progress 1.6x to 1.84x on November 1, 2026, as in the authors' Q3.5 update. When the speedup filter sits inside that range, extra runs that were simulated specifically for it are included too.</li>
+    <li><b>Small selections are noisy.</b> With fewer than a few hundred runs kept, the many-project numbers rest on a handful of runs.</li>
     <li><b>ASI</b> is artificial superintelligence. <b>TED-AI</b> is top-expert-dominating AI, the threshold the AI 2040 covert-project analysis uses.</li>
   </ul>
   <p class="note">Written by Claude Fable 5.2. Code and data: <a href="https://github.com/Eccentr1city/aifm-gap/tree/rnd-deployment-gap/experiments">github.com/Eccentr1city/aifm-gap</a> (experiments/small_cluster_mc_big.py).</p>
@@ -131,8 +162,10 @@ a { color: var(--accent); }
 </div>
 
 <script>
-const DATA = /*DATA*/null;
-const S = { who: 'daniel', g: 'all', team: 'none', ms: 'asi', thr: '0.1', h: '3', N: 1 };
+const META = /*META*/null, GRID = META.grid, CACHE = {};
+const S = { who: 'daniel', team: 'none', ms: 'asi', thr: '0.1', h: '3', N: 1 };
+let CUR = null;
+const HORIZONS = [5, 10, 20, 50], HIDX = HORIZONS.map(h => { let j = 0; while (j + 1 < GRID.length && GRID[j + 1] <= h * 1.0001) j++; return j; });
 const NS = Array.from({ length: 31 }, (_, i) => Math.round(Math.pow(10, i / 10)));
 const HEAT_N = [1, 3, 10, 30, 100, 300, 1000];
 const INF = ['#000004', '#1b0c41', '#4a0c6b', '#781c6d', '#a52c60', '#cf4446', '#ed6925', '#fb9b06', '#f7d13d', '#fcffa4'];
@@ -145,8 +178,7 @@ function inferno(t) {
   const c = j => Math.round(parseInt(INF[i].substr(j, 2), 16) * (1 - f) + parseInt(INF[i + 1].substr(j, 2), 16) * f);
   return [c(1), c(3), c(5)];
 }
-const W = () => DATA.who[S.who];
-const cdf = () => W().cdf[S.g + '|' + S.team + '|' + S.ms];
+const W = () => CACHE[S.who];
 const pAny = (k, n, N) => 1 - Math.pow(1 - k / n, N);
 
 function legend(el, sizes) {
@@ -164,7 +196,7 @@ function tip(fig, html, x, y) {
 /* ---------- Figure 1: probability curves ---------- */
 const G1 = { w: 920, h: 400, l: 48, r: 16, t: 12, b: 40, x0: Math.log10(0.1), x1: Math.log10(50) };
 function draw1() {
-  const g = G1, n = W().n[S.g], C = cdf(), grid = DATA.grid, sizes = W().sizes;
+  const g = G1, n = CUR.n, C = CUR.C, grid = GRID, sizes = W().sizes;
   const X = t => g.l + (Math.log10(t) - g.x0) / (g.x1 - g.x0) * (g.w - g.l - g.r), Y = p => g.t + (1 - p) * (g.h - g.t - g.b);
   let s = `<svg viewBox="0 0 ${g.w} ${g.h}" role="img" aria-label="Chance over time by cluster size">`;
   for (const p of [0, .25, .5, .75, 1]) s += `<line class="gridl" x1="${g.l}" x2="${g.w - g.r}" y1="${Y(p)}" y2="${Y(p)}"/><text class="ax" x="${g.l - 8}" y="${Y(p) + 4}" text-anchor="end">${100 * p}%</text>`;
@@ -194,12 +226,12 @@ function draw1() {
 
 /* ---------- Figure 2: heat map ---------- */
 function timeAt(c, n, N, thr) {
-  const grid = DATA.grid;
+  const grid = GRID;
   for (let j = 0; j < grid.length; j++) if (pAny(c[j], n, N) >= thr) return { t: grid[j], k: c[j] };
   return null;
 }
 function draw2() {
-  const n = W().n[S.g], C = cdf(), sizes = W().sizes, thr = +S.thr;
+  const n = CUR.n, C = CUR.C, sizes = W().sizes, thr = +S.thr;
   let h = '<table class="heat"><thead><tr><th class="r">H100e \\ projects</th>' + HEAT_N.map(N => `<th>${N.toLocaleString()}</th>`).join('') + '</tr></thead><tbody>';
   sizes.forEach((z, i) => {
     h += `<tr><th class="r">${z.toLocaleString()}</th>`;
@@ -221,7 +253,15 @@ $('scalebar').style.background = 'linear-gradient(90deg,' + Array.from({ length:
 /* ---------- Figure 3: tail drivers ---------- */
 const G3 = { w: 920, h: 360, l: 48, r: 16, t: 12, b: 56 };
 function draw3() {
-  const g = G3, p = $('pSel').value, d = W().dec[S.team + '|' + S.ms + '|' + p], K = d.k[+S.h], sizes = W().sizes;
+  const g = G3, p = $('pSel').value, D = W(), sizes = D.sizes, col = D.cols['p_' + p], idx = CUR.idx;
+  if (idx.length < 50) { $('chart3').innerHTML = '<p class="note">Too few runs are kept to split into ten groups.</p>'; return; }
+  const order = Array.from(idx).sort((a, b) => col[a] - col[b]), off = ((S.team === 'none' ? 0 : 1) * 2 + (S.ms === 'asi' ? 0 : 1)) * 7, J = HIDX[+S.h];
+  const d = { x: [], n: [] }, K = sizes.map(() => new Array(10).fill(0));
+  for (let b = 0; b < 10; b++) {
+    const lo = Math.floor(b * order.length / 10), hi = Math.floor((b + 1) * order.length / 10);
+    d.n.push(hi - lo); d.x.push(col[order[Math.floor((lo + hi) / 2)]]);
+    for (let q = lo; q < hi; q++) for (let i = 0; i < 7; i++) if (D.T[order[q] * 28 + off + i] <= J) K[i][b]++;
+  }
   let top = 0; K.forEach(r => r.forEach((k, b) => top = Math.max(top, k / d.n[b])));
   const steps = [.02, .05, .1, .2, .25, .5, 1], ymax = steps.find(v => v >= top) || 1;
   const X = b => g.l + (b + 0.5) / 10 * (g.w - g.l - g.r), Y = v => g.t + (1 - v / ymax) * (g.h - g.t - g.b);
@@ -239,23 +279,85 @@ function draw3() {
   hit.addEventListener('pointermove', e => {
     const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * g.w, b = Math.min(9, Math.max(0, Math.floor((vx - g.l) / (g.w - g.l - g.r) * 10)));
     cross.setAttribute('x1', X(b)); cross.setAttribute('x2', X(b)); cross.setAttribute('visibility', 'visible');
-    tip($('fig3'), `<b>Group ${b + 1} of 10</b> (median ${+d.x[b].toPrecision(3)}, ${d.n[b]} runs)<br>Share reaching it within ${DATA.horizons[+S.h]} years<table>` +
+    tip($('fig3'), `<b>Group ${b + 1} of 10</b> (median ${+d.x[b].toPrecision(3)}, ${d.n[b]} runs)<br>Share reaching it within ${HORIZONS[+S.h]} years<table>` +
       sizes.map((z, i) => `<tr><td><i style="background:var(--s${i})"></i>${fmtSize(z)} H100e</td><td>${fmtP(K[i][b] / d.n[b])}</td></tr>`).join('') + '</table>', e.clientX, e.clientY);
   });
   hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); tip($('fig3'), null); });
 }
 
-function render() {
+/* ---------- Run selection ---------- */
+const F = [
+  { k: 'nov', label: 'AI speedup of progress today (Nov 1, 2026), x', lo: 0.9, hi: 3 },
+  { k: 'gap', label: 'Full lab: years from AC to ASI', lo: 0.05, hi: 50, log: 1 },
+  { k: 'gted', label: 'Full lab: years from AC to TED-AI', lo: 0.05, hi: 50, log: 1 },
+  { k: 'ac', label: 'Full lab: year AC arrives', lo: 2026, hi: 2060 },
+  { k: 'may', label: 'AI speedup of progress in May 2026, x', lo: 0.9, hi: 2.5 },
+].concat(Object.entries(META.params).map(([k, v]) => ({ k: 'p_' + k, label: v, more: 1 })));
+const R = {}; F.forEach(f => R[f.k] = [null, null]);
+const PRESETS = { all: {}, now: { nov: [1.6, 1.84] }, fast: { gap: [null, 1] }, both: { nov: [1.6, 1.84], gap: [null, 1] } };
+const NB = 36;
+function binOf(f, v, rng) {
+  const lo = f.lo ?? rng[0], hi = f.hi ?? rng[1];
+  const u = f.log ? (Math.log(Math.max(v, 1e-9)) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)) : (v - lo) / (hi - lo);
+  return Math.min(NB - 1, Math.max(0, Math.floor(u * NB)));
+}
+function buildFilters() {
+  const html = f => `<div class="filt" id="filt_${f.k}"><span>${f.label}</span><svg viewBox="0 0 ${NB * 6} 34" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="io"><label for="f_${f.k}_min">min</label><input id="f_${f.k}_min" type="number" step="any" data-k="${f.k}" data-i="0"><label for="f_${f.k}_max">max</label><input id="f_${f.k}_max" type="number" step="any" data-k="${f.k}" data-i="1"><span class="rng"></span></div></div>`;
+  $('filtMain').innerHTML = F.filter(f => !f.more).map(html).join(''); $('filtMore').innerHTML = F.filter(f => f.more).map(html).join('');
+  $('figF').addEventListener('input', e => { const t = e.target; if (!t.dataset.k) return; R[t.dataset.k][+t.dataset.i] = t.value === '' || isNaN(+t.value) ? null : +t.value; render(); });
+  document.querySelector('.presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+    F.forEach(f => { R[f.k] = (PRESETS[b.dataset.p][f.k] || [null, null]).slice(); $(`f_${f.k}_min`).value = R[f.k][0] ?? ''; $(`f_${f.k}_max`).value = R[f.k][1] ?? ''; }); render(); });
+}
+function select() {
+  const D = W(), n = D.first.length, nv = R.nov, extra = nv[0] != null && nv[1] != null && nv[0] >= 1.6 && nv[1] <= 1.84;
+  const act = F.filter(f => R[f.k][0] != null || R[f.k][1] != null).map(f => [D.cols[f.k], R[f.k][0] ?? -Infinity, R[f.k][1] ?? Infinity]);
+  const idx = [];
+  rows: for (let r = 0; r < n; r++) {
+    if (!D.first[r] && !extra) continue;
+    for (const [c, lo, hi] of act) if (c[r] < lo || c[r] > hi) continue rows;
+    idx.push(r);
+  }
+  const off = ((S.team === 'none' ? 0 : 1) * 2 + (S.ms === 'asi' ? 0 : 1)) * 7;
+  const C = D.sizes.map((_, i) => { const h = new Int32Array(GRID.length); for (const r of idx) { const b = D.T[r * 28 + off + i]; if (b < 255) h[b]++; } for (let j = 1; j < h.length; j++) h[j] += h[j - 1]; return h; });
+  CUR = { idx, n: idx.length, C, extra };
+}
+function drawFilters() {
+  const D = W(), sel = new Uint8Array(D.first.length); CUR.idx.forEach(r => sel[r] = 1);
+  for (const f of F) {
+    const c = D.cols[f.k], rng = D.rng[f.k], all = new Float64Array(NB), on = new Float64Array(NB);
+    for (let r = 0; r < c.length; r++) { if (!D.first[r] && !CUR.extra) continue; const b = binOf(f, c[r], rng); all[b]++; if (sel[r]) on[b]++; }
+    const mx = Math.max(1, ...all), mo = Math.max(1, ...on); let s = '';
+    for (let b = 0; b < NB; b++) { const h = 32 * all[b] / mx, g = 32 * on[b] / mo; s += `<rect class="hall" x="${b * 6}" y="${34 - h}" width="5" height="${h}"/>` + (g ? `<rect class="hsel" x="${b * 6}" y="${34 - g}" width="5" height="${g}"/>` : ''); }
+    const el = $('filt_' + f.k); el.querySelector('svg').innerHTML = s;
+    el.classList.toggle('on', R[f.k][0] != null || R[f.k][1] != null);
+    const lo = f.lo ?? rng[0], hi = f.hi ?? rng[1]; el.querySelector('.rng').textContent = `shown: ${+lo.toPrecision(4)} to ${+hi.toPrecision(4)}${f.log ? ' (log)' : ''}`;
+  }
+}
+async function load(who) {
+  if (CACHE[who]) return;
+  const D = await (await fetch(`hc-${who}.json`)).json();
+  const bin = atob(D.T), T = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) T[i] = bin.charCodeAt(i); D.T = T;
+  D.rng = {}; for (const f of F) { const v = D.cols[f.k].filter((_, r) => D.first[r]).sort((a, b) => a - b); D.rng[f.k] = [v[Math.floor(v.length * 0.01)], v[Math.floor(v.length * 0.99)]]; }
+  CACHE[who] = D;
+}
+async function render() {
   document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S[seg.dataset.k]))));
-  const w = W();
-  $('counts').textContent = `${S.who === 'daniel' ? 'Daniel' : 'Eli'}: ${w.total.toLocaleString()} parameter draws; ${w.errors} could not be run and ${w.ruled_out} were dropped because they put a superhuman AI researcher before December 2026. Showing ${w.n[S.g].toLocaleString()} runs.`;
-  legend($('leg1'), w.sizes); legend($('leg3'), w.sizes);
   $('nOut').textContent = S.N.toLocaleString();
+  if (!CACHE[S.who]) { $('count').innerHTML = '<small>Loading runs…</small>'; try { await load(S.who); } catch (e) { $('count').innerHTML = '<small>Could not load the run data.</small>'; return; } }
+  const w = W(), base = w.first.reduce((a, b) => a + b, 0);
+  $('counts').textContent = `${S.who === 'daniel' ? 'Daniel' : 'Eli'}: ${w.total.toLocaleString()} parameter draws; ${w.errors} could not be run and ${w.ruled_out} were dropped because they put a superhuman AI researcher before December 2026.`;
+  select();
+  $('count').innerHTML = `${CUR.n.toLocaleString()} <small>${CUR.extra ? 'runs kept, including extra runs simulated for the 1.6x to 1.84x range' : `of ${base.toLocaleString()} runs kept (${(100 * CUR.n / base).toFixed(CUR.n / base < 0.1 ? 1 : 0)}%)`}</small>`;
+  const wf = $('warnF'); wf.hidden = CUR.n >= 300;
+  wf.textContent = CUR.n === 0 ? 'No runs match. Loosen a filter.' : `Only ${CUR.n} runs match, so the results below are noisy, especially for many projects.`;
+  legend($('leg1'), w.sizes); legend($('leg3'), w.sizes); drawFilters();
+  if (CUR.n === 0) { $('chart1').innerHTML = $('heat').innerHTML = $('chart3').innerHTML = ''; return; }
   draw1(); draw2(); draw3();
 }
 document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[seg.dataset.k] = b.dataset.v; render(); }));
 $('nSlider').addEventListener('input', e => { S.N = NS[+e.target.value]; render(); });
-$('pSel').innerHTML = Object.entries(DATA.params).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
-$('pSel').addEventListener('change', draw3);
-render();
+$('pSel').innerHTML = Object.entries(META.params).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+$('pSel').addEventListener('change', () => CUR && CUR.n && draw3());
+buildFilters(); render();
 </script>
