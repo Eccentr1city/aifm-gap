@@ -153,7 +153,7 @@ a { color: var(--accent); }
     <li><b>Independent means each project gets its own parameter draw.</b> Most of the model's uncertainty is about how the world works, which every project would share. To the extent it is shared, 100 projects behave like one, and the many-project numbers here are too fast.</li>
     <li><b>Cluster sizes are in H100-equivalents</b> and stay fixed. The split between running AIs, experiments and training is held at the model's shares at the cut.</li>
     <li><b>"Full lab" quantities</b> come from the same parameter draw run without any restriction: a frontier lab with its full compute and staff. "Fast takeoff possible" keeps draws in which that lab goes from AC to ASI within one year.</li>
-    <li><b>"~1.7x speedup today"</b> keeps draws in which AI is already speeding up progress 1.6x to 1.84x on November 1, 2026, as in the authors' Q3.5 update. When the speedup filter sits inside that range, extra runs that were simulated specifically for it are included too.</li>
+    <li><b>"~1.7x speedup today"</b> keeps draws in which AI is already speeding up progress 1.6x to 1.84x on November 1, 2026, as in the authors' Q3.5 update. Extra runs were simulated in that range. They are always included and counted for proportionally less, so widening a filter never removes runs and the results stay unbiased.</li>
     <li><b>Small selections are noisy.</b> With fewer than a few hundred runs kept, the many-project numbers rest on a handful of runs.</li>
     <li><b>ASI</b> is artificial superintelligence. <b>TED-AI</b> is top-expert-dominating AI, the threshold the AI 2040 covert-project analysis uses.</li>
   </ul>
@@ -219,8 +219,8 @@ function draw1() {
       sizes.map((z, i) => `<tr><td><i style="background:var(--s${i})"></i>${fmtSize(z)} H100e</td><td>${fmtP(pAny(C[i][j], n, S.N))}</td></tr>`).join('') + '</table>', e.clientX, e.clientY);
   });
   hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); tip($('fig1'), null); });
-  const need = 1 - Math.pow(0.9, 1 / S.N), k = need * n, w = $('warn1');
-  if (k < 5) { w.hidden = false; w.textContent = `With ${S.N.toLocaleString()} projects, the lower part of each curve is set by the fastest ${Math.max(1, Math.ceil(k))} of ${n.toLocaleString()} runs (a 10% chance needs only a ${(100 * need).toFixed(need < 0.001 ? 3 : 2)}% single-project chance). Read it as rough.`; }
+  const need = 1 - Math.pow(0.9, 1 / S.N), k = need * CUR.rows, w = $('warn1');
+  if (k < 5) { w.hidden = false; w.textContent = `With ${S.N.toLocaleString()} projects, the lower part of each curve is set by the fastest ${Math.max(1, Math.ceil(k))} of ${CUR.rows.toLocaleString()} runs (a 10% chance needs only a ${(100 * need).toFixed(need < 0.001 ? 3 : 2)}% single-project chance). Read it as rough.`; }
   else w.hidden = true;
 }
 
@@ -239,8 +239,8 @@ function draw2() {
       const r = timeAt(C[i], n, N, thr), need = 1 - Math.pow(1 - thr, 1 / N);
       if (!r) { h += `<td class="miss" data-tip="<b>${fmtSize(z)} H100e, ${N.toLocaleString()} project${N > 1 ? 's' : ''}</b><br>Does not pass ${100 * thr}% within 50 years">&gt;50</td>`; continue; }
       const u = 1 - (Math.log10(Math.max(r.t, 0.1)) + 1) / (Math.log10(50) + 1), rgb = inferno(0.08 + 0.9 * u);
-      const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255, thin = need * n < 5;
-      h += `<td class="${thin ? 'thin' : ''}" style="background:rgb(${rgb});color:${lum > 0.55 ? '#1a1014' : '#fff6ea'}" data-tip="<b>${fmtSize(z)} H100e, ${N.toLocaleString()} project${N > 1 ? 's' : ''}</b><br>${100 * thr}% chance after ${fmtYr(r.t)} years<br>Needs a ${(100 * need).toFixed(need < 0.001 ? 3 : need < 0.01 ? 2 : 1)}% single-project chance<br>${r.k.toLocaleString()} of ${n.toLocaleString()} runs are this fast">${r.t <= 0.021 ? '&lt;0.1' : r.t < 0.1 ? '&lt;0.1' : fmtYr(r.t)}</td>`;
+      const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255, thin = need * CUR.rows < 5;
+      h += `<td class="${thin ? 'thin' : ''}" style="background:rgb(${rgb});color:${lum > 0.55 ? '#1a1014' : '#fff6ea'}" data-tip="<b>${fmtSize(z)} H100e, ${N.toLocaleString()} project${N > 1 ? 's' : ''}</b><br>${100 * thr}% chance after ${fmtYr(r.t)} years<br>Needs a ${(100 * need).toFixed(need < 0.001 ? 3 : need < 0.01 ? 2 : 1)}% single-project chance<br>About ${Math.max(1, Math.round(r.k * CUR.rows / n)).toLocaleString()} of ${CUR.rows.toLocaleString()} kept runs are this fast">${r.t <= 0.021 ? '&lt;0.1' : r.t < 0.1 ? '&lt;0.1' : fmtYr(r.t)}</td>`;
     }
     h += '</tr>';
   });
@@ -259,8 +259,8 @@ function draw3() {
   const d = { x: [], n: [] }, K = sizes.map(() => new Array(10).fill(0));
   for (let b = 0; b < 10; b++) {
     const lo = Math.floor(b * order.length / 10), hi = Math.floor((b + 1) * order.length / 10);
-    d.n.push(hi - lo); d.x.push(col[order[Math.floor((lo + hi) / 2)]]);
-    for (let q = lo; q < hi; q++) for (let i = 0; i < 7; i++) if (D.T[order[q] * 28 + off + i] <= J) K[i][b]++;
+    let wsum = 0; for (let q = lo; q < hi; q++) { const r = order[q]; wsum += D.w[r]; for (let i = 0; i < 7; i++) if (D.T[r * 28 + off + i] <= J) K[i][b] += D.w[r]; }
+    d.n.push(wsum); d.x.push(col[order[Math.floor((lo + hi) / 2)]]);
   }
   let top = 0; K.forEach(r => r.forEach((k, b) => top = Math.max(top, k / d.n[b])));
   const steps = [.02, .05, .1, .2, .25, .5, 1], ymax = steps.find(v => v >= top) || 1;
@@ -279,7 +279,7 @@ function draw3() {
   hit.addEventListener('pointermove', e => {
     const r = svg.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * g.w, b = Math.min(9, Math.max(0, Math.floor((vx - g.l) / (g.w - g.l - g.r) * 10)));
     cross.setAttribute('x1', X(b)); cross.setAttribute('x2', X(b)); cross.setAttribute('visibility', 'visible');
-    tip($('fig3'), `<b>Group ${b + 1} of 10</b> (median ${+d.x[b].toPrecision(3)}, ${d.n[b]} runs)<br>Share reaching it within ${HORIZONS[+S.h]} years<table>` +
+    tip($('fig3'), `<b>Group ${b + 1} of 10</b> (median ${+d.x[b].toPrecision(3)})<br>Share reaching it within ${HORIZONS[+S.h]} years<table>` +
       sizes.map((z, i) => `<tr><td><i style="background:var(--s${i})"></i>${fmtSize(z)} H100e</td><td>${fmtP(K[i][b] / d.n[b])}</td></tr>`).join('') + '</table>', e.clientX, e.clientY);
   });
   hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); tip($('fig3'), null); });
@@ -310,23 +310,24 @@ function buildFilters() {
     F.forEach(f => { R[f.k] = (PRESETS[b.dataset.p][f.k] || [null, null]).slice(); $(`f_${f.k}_min`).value = R[f.k][0] ?? ''; $(`f_${f.k}_max`).value = R[f.k][1] ?? ''; }); render(); });
 }
 function select() {
-  const D = W(), n = D.first.length, nv = R.nov, extra = nv[0] != null && nv[1] != null && nv[0] >= 1.6 && nv[1] <= 1.84;
+  const D = W(), n = D.first.length;
   const act = F.filter(f => R[f.k][0] != null || R[f.k][1] != null).map(f => [D.cols[f.k], R[f.k][0] ?? -Infinity, R[f.k][1] ?? Infinity]);
   const idx = [];
   rows: for (let r = 0; r < n; r++) {
-    if (!D.first[r] && !extra) continue;
+    if (!D.w[r]) continue;
     for (const [c, lo, hi] of act) if (c[r] < lo || c[r] > hi) continue rows;
     idx.push(r);
   }
   const off = ((S.team === 'none' ? 0 : 1) * 2 + (S.ms === 'asi' ? 0 : 1)) * 7;
-  const C = D.sizes.map((_, i) => { const h = new Int32Array(GRID.length); for (const r of idx) { const b = D.T[r * 28 + off + i]; if (b < 255) h[b]++; } for (let j = 1; j < h.length; j++) h[j] += h[j - 1]; return h; });
-  CUR = { idx, n: idx.length, C, extra };
+  const C = D.sizes.map((_, i) => { const h = new Float64Array(GRID.length); for (const r of idx) { const b = D.T[r * 28 + off + i]; if (b < 255) h[b] += D.w[r]; } for (let j = 1; j < h.length; j++) h[j] += h[j - 1]; return h; });
+  let wn = 0; for (const r of idx) wn += D.w[r];
+  CUR = { idx, rows: idx.length, n: wn, C };
 }
 function drawFilters() {
   const D = W(), sel = new Uint8Array(D.first.length); CUR.idx.forEach(r => sel[r] = 1);
   for (const f of F) {
     const c = D.cols[f.k], rng = D.rng[f.k], all = new Float64Array(NB), on = new Float64Array(NB);
-    for (let r = 0; r < c.length; r++) { if (!D.first[r] && !CUR.extra) continue; const b = binOf(f, c[r], rng); all[b]++; if (sel[r]) on[b]++; }
+    for (let r = 0; r < c.length; r++) { if (!D.w[r]) continue; const b = binOf(f, c[r], rng); all[b] += D.w[r]; if (sel[r]) on[b] += D.w[r]; }
     const mx = Math.max(1, ...all), mo = Math.max(1, ...on); let s = '';
     for (let b = 0; b < NB; b++) { const h = 32 * all[b] / mx, g = 32 * on[b] / mo; s += `<rect class="hall" x="${b * 6}" y="${34 - h}" width="5" height="${h}"/>` + (g ? `<rect class="hsel" x="${b * 6}" y="${34 - g}" width="5" height="${g}"/>` : ''); }
     const el = $('filt_' + f.k); el.querySelector('svg').innerHTML = s;
@@ -339,25 +340,29 @@ async function load(who) {
   const D = await (await fetch(`hc-${who}.json`)).json();
   const bin = atob(D.T), T = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) T[i] = bin.charCodeAt(i); D.T = T;
   D.rng = {}; for (const f of F) { const v = D.cols[f.k].filter((_, r) => D.first[r]).sort((a, b) => a - b); D.rng[f.k] = [v[Math.floor(v.length * 0.01)], v[Math.floor(v.length * 0.99)]]; }
+  const nv = D.cols.nov, inb = r => nv[r] >= 1.6 && nv[r] < 1.84; let a = 0, b = 0;
+  for (let r = 0; r < nv.length; r++) if (inb(r)) { b++; if (D.first[r]) a++; }
+  D.w = new Float64Array(nv.length); D.base = 0;
+  for (let r = 0; r < nv.length; r++) { D.w[r] = inb(r) ? a / b : (D.first[r] ? 1 : 0); D.base += D.w[r]; }
   CACHE[who] = D;
 }
 async function render() {
   document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === S[seg.dataset.k]))));
   $('nOut').textContent = S.N.toLocaleString();
   if (!CACHE[S.who]) { $('count').innerHTML = '<small>Loading runs…</small>'; try { await load(S.who); } catch (e) { $('count').innerHTML = '<small>Could not load the run data.</small>'; return; } }
-  const w = W(), base = w.first.reduce((a, b) => a + b, 0);
+  const w = W(), base = w.base;
   $('counts').textContent = `${S.who === 'daniel' ? 'Daniel' : 'Eli'}: ${w.total.toLocaleString()} parameter draws; ${w.errors} could not be run and ${w.ruled_out} were dropped because they put a superhuman AI researcher before December 2026.`;
   select();
-  $('count').innerHTML = `${CUR.n.toLocaleString()} <small>${CUR.extra ? 'runs kept, including extra runs simulated for the 1.6x to 1.84x range' : `of ${base.toLocaleString()} runs kept (${(100 * CUR.n / base).toFixed(CUR.n / base < 0.1 ? 1 : 0)}%)`}</small>`;
-  const wf = $('warnF'); wf.hidden = CUR.n >= 300;
-  wf.textContent = CUR.n === 0 ? 'No runs match. Loosen a filter.' : `Only ${CUR.n} runs match, so the results below are noisy, especially for many projects.`;
+  $('count').innerHTML = `${CUR.rows.toLocaleString()} <small>runs kept, ${(100 * CUR.n / base).toFixed(CUR.n / base < 0.1 ? 1 : 0)}% of the forecaster's distribution</small>`;
+  const wf = $('warnF'); wf.hidden = CUR.rows >= 300;
+  wf.textContent = CUR.rows === 0 ? 'No runs match. Loosen a filter.' : `Only ${CUR.rows} runs match, so the results below are noisy, especially for many projects.`;
   legend($('leg1'), w.sizes); legend($('leg3'), w.sizes); drawFilters();
-  if (CUR.n === 0) { $('chart1').innerHTML = $('heat').innerHTML = $('chart3').innerHTML = ''; return; }
+  if (CUR.rows === 0) { $('chart1').innerHTML = $('heat').innerHTML = $('chart3').innerHTML = ''; return; }
   draw1(); draw2(); draw3();
 }
 document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[seg.dataset.k] = b.dataset.v; render(); }));
 $('nSlider').addEventListener('input', e => { S.N = NS[+e.target.value]; render(); });
 $('pSel').innerHTML = Object.entries(META.params).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
-$('pSel').addEventListener('change', () => CUR && CUR.n && draw3());
+$('pSel').addEventListener('change', () => CUR && CUR.rows && draw3());
 buildFilters(); render();
 </script>
