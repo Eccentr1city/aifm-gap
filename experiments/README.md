@@ -72,3 +72,7 @@ draws whose AC is already past. In almost all of those draws AC is under six
 months away, so both leads collapse to "cut on 1 Dec 2026". Each row has
 `cuts[lead]` with `when`, the actual `lead`, and for each team the years from
 the cut to `ac`, `ted` and `asi` per cluster size.
+
+`pre_ac_cut_first5000_{daniel,eli}.json` are the same experiment on the first
+5,000 draws of each distribution (about 4,200 usable). A draw has a true
+12-month lead only when `cuts["1.0"]["lead"]` is 1.0.
