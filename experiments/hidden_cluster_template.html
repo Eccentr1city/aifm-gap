@@ -71,7 +71,7 @@ a { color: var(--accent); }
 
 <div class="controls" role="group" aria-label="Scenario">
   <div class="ctl"><span>Forecaster's parameters</span><div class="seg" data-k="who"><button data-v="daniel">Daniel</button><button data-v="eli">Eli</button></div></div>
-  <div class="ctl"><span>Parameter draws</span><div class="seg" data-k="g"><button data-v="all">All</button><button data-v="cond">~1.7x speedup today</button></div></div>
+  <div class="ctl"><span>Parameter draws</span><div class="seg" data-k="g"><button data-v="all">All</button><button data-v="cond">~1.7x speedup today</button><button data-v="fast">Fast takeoff possible</button></div></div>
   <div class="ctl"><span>Humans left</span><div class="seg" data-k="team"><button data-v="none">None</button><button data-v="experts10">10 experts</button></div></div>
   <div class="ctl"><span>Milestone</span><div class="seg" data-k="ms"><button data-v="asi">ASI</button><button data-v="ted">TED-AI</button></div></div>
 </div>
@@ -123,6 +123,7 @@ a { color: var(--accent); }
     <li><b>Independent means each project gets its own parameter draw.</b> Most of the model's uncertainty is about how the world works, which every project would share. To the extent it is shared, 100 projects behave like one, and the many-project numbers here are too fast.</li>
     <li><b>Cluster sizes are in H100-equivalents</b> and stay fixed. The split between running AIs, experiments and training is held at the model's shares at the cut.</li>
     <li><b>"~1.7x speedup today"</b> keeps only draws in which AI is already speeding up progress 1.6x to 1.84x on November 1, 2026, as in the authors' Q3.5 update. Few draws qualify, so the tails there are noisy.</li>
+    <li><b>"Fast takeoff possible"</b> keeps only draws in which the unrestricted model, with a full frontier lab's compute and staff, goes from AC to ASI within one year. It asks how much time the small cluster buys in worlds where a rapid intelligence explosion was available.</li>
     <li><b>ASI</b> is artificial superintelligence. <b>TED-AI</b> is top-expert-dominating AI, the threshold the AI 2040 covert-project analysis uses.</li>
   </ul>
   <p class="note">Written by Claude Fable 5.2. Code and data: <a href="https://github.com/Eccentr1city/aifm-gap/tree/rnd-deployment-gap/experiments">github.com/Eccentr1city/aifm-gap</a> (experiments/small_cluster_mc_big.py).</p>

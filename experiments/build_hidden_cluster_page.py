@@ -27,7 +27,9 @@ for who in ('daniel', 'eli'):
     D = json.loads((ROOT / 'experiments' / f'small_cluster_mc_big_{who}.json').read_text())
     ok = [r for r in D['rows'] if 'error' not in r]
     rows = [r for r in ok if r['base']['SAR'] is None or r['base']['SAR'] > 2026.915]
-    groups = {'all': [r for r in rows if r['first_n']], 'cond': [r for r in rows if D['nov_bin'][0] <= r['nov'] < D['nov_bin'][1]]}
+    gap = lambda r: r['base']['ASI'] - r['base']['AC'] if r['base']['AC'] is not None and r['base']['ASI'] is not None else np.inf
+    groups = {'all': [r for r in rows if r['first_n']], 'cond': [r for r in rows if D['nov_bin'][0] <= r['nov'] < D['nov_bin'][1]],
+              'fast': [r for r in rows if r['first_n'] and gap(r) <= 1.0]}   # a full lab goes AC -> ASI within a year
     W = {'sizes': D['sizes'], 'total': len(D['rows']), 'errors': len(D['rows']) - len(ok), 'ruled_out': len(ok) - len(rows),
          'n': {g: len(v) for g, v in groups.items()}, 'cdf': {}, 'dec': {}}
     for g, grp in groups.items():
