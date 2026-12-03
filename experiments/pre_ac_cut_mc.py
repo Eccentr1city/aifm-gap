@@ -80,8 +80,9 @@ def main():
     with mp.get_context('spawn').Pool(max(1, mp.cpu_count() - 2), initializer=mc._init, initargs=(D['config'], [2017.0, 2100.0], 0.05)) as pool:
         for r in pool.imap_unordered(_one, [(r['id'], seeds[r['id']], r['base']['AC']) for r in rows], chunksize=1):
             res.append(r)
-            if len(res) % 20 == 0:
+            if len(res) % 100 == 0:
                 print(f"{len(res)}/{len(rows)} {time.time() - t0:.0f}s", flush=True)
+                out_path.write_text(json.dumps({'who': who, 'sizes': SIZES, 'horizon': HORIZON, 'leads': LEADS, 'selection': tag, 'partial': True, 'rows': res}))
     res.sort(key=lambda r: r['id'])
     out_path.write_text(json.dumps({'who': who, 'sizes': SIZES, 'horizon': HORIZON, 'leads': LEADS, 'selection': tag, 'rows': res}))
     print('wrote', out_path.name, len(res), 'draws', sum('error' in r for r in res), 'errors', f"{time.time() - t0:.0f}s")
