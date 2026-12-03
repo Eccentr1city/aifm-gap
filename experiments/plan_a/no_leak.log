@@ -88,3 +88,5 @@ INFO:progress_model.metrics_computation:  progress_rate       :   0.000s (  0.8%
 INFO:progress_model.metrics_computation:  unaccounted         :   0.000s (  3.6%)
 INFO:progress_model.metrics_computation:=============================================
 building dataset: 300 samples on 3 workers
+  50/300 (41 ok, 132s)
+  100/300 (87 ok, 233s)

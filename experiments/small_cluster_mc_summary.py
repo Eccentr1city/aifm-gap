@@ -12,6 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 who = sys.argv[1]
 D = json.loads((ROOT / 'experiments' / f'small_cluster_mc_{who}.json').read_text())
 rows = [r for r in D['rows'] if 'error' not in r]
+# Drop parameter draws the present already rules out: those in which the unrestricted model
+# has a Superhuman AI Researcher before the cut date of 1 Dec 2026.
+rows = [r for r in rows if r['base']['SAR'] is None or r['base']['SAR'] > 2026.915]
 inb = lambda v, b: b[0] <= v < b[1]
 groups = {'all draws': [r for r in rows if r['unconditional']],
           '~1.7x in Nov 2026': [r for r in rows if inb(r['nov'], D['nov_bin'])],
