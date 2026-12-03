@@ -61,3 +61,14 @@ Run them as `PYTHONPATH=. .venv/bin/python experiments/<script>`.
 | `small_cluster_mc_{daniel,eli}.json` | Earlier, smaller Monte Carlo (about 600 draws, four sizes, cuts at AC and SAR). |
 | `small_cluster*.json`, `no_humans.json`, `split_sweep.json` | Single-parameter-set runs from the scripts of the same name. |
 | `plan_a/` | Saved output of upstream's Plan A covert-project model, with and without software leakage. |
+
+## Cutting before AC
+
+`pre_ac_cut_mc.py` makes the same cut `lead` years before AC (6 and 12 months,
+never earlier than 1 Dec 2026), so the project starts with a weaker model.
+`pre_ac_cut_fast_{daniel,eli}.json` hold the results for the draws with a 1.5x
+to 2x speedup in Nov 2026 and a full-lab AC-to-ASI gap under a year, skipping
+draws whose AC is already past. In almost all of those draws AC is under six
+months away, so both leads collapse to "cut on 1 Dec 2026". Each row has
+`cuts[lead]` with `when`, the actual `lead`, and for each team the years from
+the cut to `ac`, `ted` and `asi` per cluster size.
